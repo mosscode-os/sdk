@@ -1,5 +1,6 @@
 /*
- * Mosscode SDK: API for WebAssembly apps (gate ABI 0.1).
+ * Mosscode SDK: API for WebAssembly apps (gate ABI 0.4). Functions marked
+ * with a newer ABI than 0.1 need that version as os_min in app.json.
  *
  * Apps are freestanding C compiled to wasm32 (no libc). Every function here
  * is an import from the OS; the OS checks every pointer against the app's
@@ -15,7 +16,7 @@
 #include <stdint.h>
 
 #define MC_GATE_ABI_MAJOR 0
-#define MC_GATE_ABI_MINOR 1
+#define MC_GATE_ABI_MINOR 4
 
 #define MC_IMPORT(name) __attribute__((import_module("env"), import_name(#name)))
 #define MC_APP_MAIN __attribute__((export_name("app_main"))) int32_t app_main(void)
@@ -51,6 +52,8 @@ typedef int32_t mc_ui_id_t;
 #define MC_UI_SLIDER    8  /* value 0..100, sends MC_UI_EV_CHANGE */
 #define MC_UI_BIG       9  /* very large text */
 #define MC_UI_INPUT     10 /* text input with OS keyboard, sends MC_UI_EV_CHANGE */
+#define MC_UI_PAGE      11 /* text filling the rest of the page; get_value = bytes shown;
+                              a tap sends MC_UI_EV_CLICK with value = x in percent. Gate ABI 0.4 */
 
 #define MC_UI_INPUT_MAX_CHARS 80
 #define MC_UI_INPUT_BUF (MC_UI_INPUT_MAX_CHARS * 3 + 1)
@@ -90,6 +93,24 @@ MC_IMPORT(mc_kv_get) int32_t mc_kv_get(const char *key, void *buf, uint32_t size
 MC_IMPORT(mc_kv_set) mc_err_t mc_kv_set(const char *key, const void *buf, uint32_t size);
 MC_IMPORT(mc_time_now_ms) int64_t mc_time_now_ms(void);
 MC_IMPORT(mc_time_local) mc_err_t mc_time_local(mc_datetime_t *out);
+
+/* ---- files (gate ABI 0.4, need SD) ---------------------------------------
+ * MC_FS_DATA: the app's own folder on the card (read, write; removed with the
+ * app). MC_FS_BOOKS: the shared /books folder (read only). Names are plain
+ * file names, up to 63 bytes. Read, size and list return a count or size
+ * (>= 0) or an error (< 0).
+ */
+#define MC_FS_DATA  0
+#define MC_FS_BOOKS 1
+#define MC_FS_NAME_MAX 64
+
+MC_IMPORT(mc_fs_read) int32_t mc_fs_read(int32_t area, const char *name, uint32_t offset, void *buf, uint32_t size);
+MC_IMPORT(mc_fs_size) int32_t mc_fs_size(int32_t area, const char *name);
+/* File number @p index of an area, sorted by name; MC_ERR_NOT_FOUND past the end. */
+MC_IMPORT(mc_fs_list) int32_t mc_fs_list(int32_t area, uint32_t index, char *name, uint32_t name_size);
+/* Replaces a file in the own folder (all or nothing). */
+MC_IMPORT(mc_fs_write) mc_err_t mc_fs_write(const char *name, const void *data, uint32_t len);
+MC_IMPORT(mc_fs_remove) mc_err_t mc_fs_remove(const char *name);
 
 /* ---- small helpers (no libc) --------------------------------------------- */
 void *memcpy(void *dst, const void *src, size_t n);

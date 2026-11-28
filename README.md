@@ -79,12 +79,16 @@ MC_APP_MAIN
 - **Ereignisse** holt die App mit `mc_ui_next_event` ab. Auf `MC_UI_EV_QUIT` soll sie zügig aus `app_main` zurückkehren.
 - **Ohne Display** liefern UI-Funktionen `MC_ERR_NOT_SUPPORTED`; die App soll dann sinnvoll weiterarbeiten oder enden.
 - **Speichern** über den eigenen Key/Value-Speicher (`mc_kv_get`/`mc_kv_set`, Schlüssel 1–15 Zeichen).
+- **Dateien** (ab Gate-ABI 0.4, Recht `SD`): eigener Ordner auf der SD-Karte (`MC_FS_DATA`, lesen und schreiben, wird mit der App gelöscht) und der gemeinsame Bücherordner `/books` (`MC_FS_BOOKS`, nur lesen): `mc_fs_read`, `mc_fs_size`, `mc_fs_list`, `mc_fs_write`, `mc_fs_remove`.
+- **Lesen:** Das Widget `MC_UI_PAGE` füllt den Rest der Seite mit Text und meldet über `mc_ui_get_value`, wie viele Bytes darauf passen; ein Tipp liefert die x-Position in Prozent.
+- **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`).
 
 ## Beispiele
 
 | App | Inhalt |
 | --- | --- |
 | [`examples/counter`](examples/counter/counter.c) | Zähler mit Buttons, Speichern, Mitteilung bei jedem Zehner; erste App im Store |
+| [`examples/reader`](examples/reader/reader.c) | Leser für Textdateien aus `/books`: blättert seitenweise, merkt sich die Stelle je Buch |
 
 ## Lizenz
 

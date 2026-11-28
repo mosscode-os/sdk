@@ -1,7 +1,8 @@
 # STATUS – Mosscode SDK
 
 ## Aktueller Stand
-- Version 0.2.0, passt zu Gate-ABI 0.1 (läuft ab mosscode v0.9.0; Pakete ab v0.12.0).
+- Version 0.3.0, Header für Gate-ABI 0.4 (mosscode v0.15.0): Dateien (`mc_fs_*`, Recht `SD`) und Seiten-Widget `MC_UI_PAGE`. Apps mit `os_min` 0.1 laufen weiter ab mosscode v0.9.0.
+- Beispiel `examples/reader` (`org.mosscode.reader`): Leser für `.txt` aus `/books`.
 - Manifest `app.json` (Beispiel `examples/counter/app.json`) und `tools/pack-app.sh`: baut und packt `<id>-<version>.spore` mit dem `spore`-Werkzeug aus dem OS-Repo.
 - `include/mosscode.h`: UI, Ereignisse, Mitteilungen, Key/Value-Speicher, Zeit, Log.
 - `lib/mosscode_rt.c`: Mini-Laufzeit ohne libc (memcpy, memset, strlen, mc_itoa, mc_strlcat).
