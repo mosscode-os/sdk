@@ -93,6 +93,7 @@ MC_APP_MAIN
 | --- | --- |
 | [`examples/counter`](examples/counter/counter.c) | Zähler mit Buttons, Speichern, Mitteilung bei jedem Zehner; erste App im Store |
 | [`examples/reader`](examples/reader/reader.c) | Leser für Textdateien aus `/books`: blättert seitenweise, merkt sich die Stelle je Buch |
+| [`examples/radiolog`](examples/radiolog/radiolog.c) | Funkbuch: Funkstatus und die letzten Nachrichten aller Chats und Kanäle des Mesh-Knotens; fragt alle 2 s ab und zeichnet nur bei Änderungen neu (Gate-ABI 0.8, `LORA_RX`/`LORA_TX`) |
 
 ## Lizenz
 

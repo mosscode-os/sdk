@@ -1,7 +1,8 @@
 # STATUS – Mosscode SDK
 
 ## Aktueller Stand
-- Version 0.4.0, Header für Gate-ABI 0.8 (mosscode v0.20.0): Frontlicht, Voll-Refresh, Systeminfo, Akku, Wecker und Timer, Mesh (MeshCore: Kontakte, Nachrichten, Kanäle, Senden) und Funkeinstellungen lesen. Strukturgrößen per `_Static_assert` festgelegt (dieselben Zahlen prüft das OS). Ältere Apps (`os_min` 0.1/0.4) laufen unverändert.
+- Version 0.5.0: Beispiel `examples/radiolog` (`org.mosscode.radiolog`, „Funkbuch“) nutzt die Mesh- und Funk-Importe; im OS-Simulator mit Echo-Partner geprüft (installieren, Rechte, Anzeige).
+- Header für Gate-ABI 0.8 (mosscode v0.20.0): Frontlicht, Voll-Refresh, Systeminfo, Akku, Wecker und Timer, Mesh (MeshCore: Kontakte, Nachrichten, Kanäle, Senden) und Funkeinstellungen lesen. Strukturgrößen per `_Static_assert` festgelegt (dieselben Zahlen prüft das OS). Ältere Apps (`os_min` 0.1/0.4) laufen unverändert.
 - Gate-ABI 0.4 (mosscode v0.15.0): Dateien (`mc_fs_*`, Recht `SD`) und Seiten-Widget `MC_UI_PAGE`.
 - Beispiel `examples/reader` (`org.mosscode.reader`, 1.1.0): Leser für `.txt` aus `/books`, große Schrift (Standard) umschaltbar.
 - Manifest `app.json` (Beispiel `examples/counter/app.json`) und `tools/pack-app.sh`: baut und packt `<id>-<version>.spore` mit dem `spore`-Werkzeug aus dem OS-Repo.
@@ -14,7 +15,6 @@
 - `spore new` (Vorlage), `spore run` (Simulator mit der App), `spore push` (aufs Gerät im Entwicklermodus).
 - Simulator für App-Entwickler (OS-Simulator mit geladener .wasm-Datei).
 - Weitere Importe: Netz (WLAN, Welle 2), Store.
-- Beispiel-App für Mesh (z. B. Bake oder Kanal-Logbuch).
 - Rust-Bindings.
 
 ## Entscheidungen
