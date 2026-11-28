@@ -18,6 +18,40 @@ clang --print-targets | grep wasm32
 tools/build-app.sh build/counter.wasm examples/counter/counter.c
 ```
 
+## Paket bauen
+
+Eine App wird als `<id>-<version>.spore` verteilt: ein ZIP (ohne Kompression) mit `app.json`, dem Modul und optional Dateien aus `assets/`. Das Werkzeug `spore` gehört zum OS (es nutzt denselben Formatcode wie das Gerät) und entsteht beim Host-Build von mosscode:
+
+```sh
+(cd ../mosscode && cmake -S host -B build-host && cmake --build build-host --target spore)
+tools/pack-app.sh examples/counter build/   # -> build/org.mosscode.counter-1.0.0.spore
+```
+
+`app.json` beschreibt die App:
+
+| Feld | Pflicht | Inhalt |
+| --- | --- | --- |
+| `id` | ja | umgekehrter Domainname, `[a-z0-9._-]`, nicht `os.` |
+| `name` | ja | Anzeigename |
+| `version` | ja | `MAJOR.MINOR.PATCH` |
+| `os_min` | ja | kleinste Gate-ABI, z. B. `"0.1"` |
+| `psram_kib` | ja | Speicherquote (Modul + 64 KiB linearer Speicher), 16–4096 |
+| `caps` | nein | Rechte, z. B. `["NOTIFY"]` |
+| `entry` | nein | Modul im Paket, Standard `app.wasm` |
+| `icon` | nein | `list`, `settings`, `home`, `image`, `mail`, `bell`, `edit`, `wifi`, `gps`, `call`, `folder`, `refresh` |
+| `category`, `description` | nein | für den Store |
+
+Zum Ausprobieren im Simulator die App entpackt auf eine simulierte SD-Karte legen und in den Einstellungen den Entwicklermodus einschalten:
+
+```sh
+mkdir -p sd/apps/org.mosscode.counter
+cp examples/counter/app.json sd/apps/org.mosscode.counter/
+tools/build-app.sh sd/apps/org.mosscode.counter/app.wasm examples/counter/counter.c
+../mosscode/build-host/mc_sim --sd sd
+```
+
+In den Store kommen Apps über den Katalog [mosscode-os/spores](https://github.com/mosscode-os/spores), der sie signiert.
+
 Eine App exportiert genau eine Funktion:
 
 ```c
@@ -50,7 +84,7 @@ MC_APP_MAIN
 
 | App | Inhalt |
 | --- | --- |
-| [`examples/counter`](examples/counter/counter.c) | Zähler mit Buttons, Speichern, Mitteilung bei jedem Zehner |
+| [`examples/counter`](examples/counter/counter.c) | Zähler mit Buttons, Speichern, Mitteilung bei jedem Zehner; erste App im Store |
 
 ## Lizenz
 

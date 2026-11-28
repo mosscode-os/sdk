@@ -1,19 +1,21 @@
 # STATUS – Mosscode SDK
 
 ## Aktueller Stand
-- Version 0.1.0, passt zu Gate-ABI 0.1 (mosscode v0.9.0).
+- Version 0.2.0, passt zu Gate-ABI 0.1 (läuft ab mosscode v0.9.0; Pakete ab v0.12.0).
+- Manifest `app.json` (Beispiel `examples/counter/app.json`) und `tools/pack-app.sh`: baut und packt `<id>-<version>.spore` mit dem `spore`-Werkzeug aus dem OS-Repo.
 - `include/mosscode.h`: UI, Ereignisse, Mitteilungen, Key/Value-Speicher, Zeit, Log.
 - `lib/mosscode_rt.c`: Mini-Laufzeit ohne libc (memcpy, memset, strlen, mc_itoa, mc_strlcat).
 - `tools/build-app.sh`: baut mit clang + wasm-ld, 64 KiB Speicher, 8 KiB Stack.
-- Beispiel `examples/counter`, im OS als eingebettete App enthalten.
+- Beispiel `examples/counter` (`org.mosscode.counter`), erste App im Store-Katalog.
 
 ## Offene Aufgaben
-- Paket-Werkzeug (`spore new/build/pack/run/push`) und Manifest `app.json`.
+- `spore new` (Vorlage), `spore run` (Simulator mit der App), `spore push` (aufs Gerät im Entwicklermodus).
 - Simulator für App-Entwickler (OS-Simulator mit geladener .wasm-Datei).
 - Weitere Importe: Frontlicht, Systeminfo, Voll-Refresh, Netz, Mesh.
 - Rust-Bindings.
 
 ## Entscheidungen
+- Das `spore`-Werkzeug liegt im OS-Repo (`mosscode/tools/spore`), weil es denselben Formatcode wie das Gerät nutzt; das SDK ruft es nur auf.
 - Kein WASI und keine libc: kleinere Module, keine Abhängigkeit vom WASI-SDK; was Apps brauchen, liefert die Mini-Laufzeit.
 - ABI-Werte (Fehlercodes, Widget- und Ereignisarten) sind fest und gleich zu den Werten im OS.
 

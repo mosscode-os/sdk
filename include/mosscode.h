@@ -34,6 +34,7 @@ typedef int32_t mc_err_t;
 #define MC_ERR_FULL          -9
 #define MC_ERR_IO            -10
 #define MC_ERR_TIMEOUT       -11
+#define MC_ERR_CRASHED       -12 /* an app ended with a trap or was stopped by force */
 
 /* ---- user interface ------------------------------------------------------ */
 typedef int32_t mc_ui_id_t;

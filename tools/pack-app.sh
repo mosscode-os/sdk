@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Builds an app and packs it as <id>-<version>.spore.
+#   tools/pack-app.sh APPDIR [OUTDIR]
+# APPDIR holds app.json and the C sources (*.c); files in APPDIR/assets go
+# into the package too. Needs the spore tool of the OS (built with the host
+# build of mosscode): set SPORE=/path/to/spore or put it on the PATH.
+set -euo pipefail
+
+SDK=$(cd "$(dirname "$0")/.." && pwd)
+app=$(cd "$1" && pwd)
+out=${2:-.}
+SPORE=${SPORE:-$(command -v spore || echo "$SDK/../mosscode/build-host/spore")}
+if [ ! -x "$SPORE" ]; then
+    echo "spore tool not found; build mosscode (cmake -S host -B build-host) or set SPORE" >&2
+    exit 1
+fi
+
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+cp "$app/app.json" "$stage/"
+if [ -d "$app/assets" ]; then
+    cp -r "$app/assets" "$stage/"
+fi
+"$SDK/tools/build-app.sh" "$stage/app.wasm" "$app"/*.c
+mkdir -p "$out"
+cd "$out"
+"$SPORE" pack "$stage"
