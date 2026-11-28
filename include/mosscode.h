@@ -53,6 +53,7 @@ typedef int32_t mc_ui_id_t;
 #define MC_UI_BIG       9  /* very large text */
 #define MC_UI_INPUT     10 /* text input with OS keyboard, sends MC_UI_EV_CHANGE */
 #define MC_UI_PAGE      11 /* text filling the rest of the page; get_value = bytes shown;
+                              set_value = text size (0 normal, 1 large; set the text again);
                               a tap sends MC_UI_EV_CLICK with value = x in percent. Gate ABI 0.4 */
 
 #define MC_UI_INPUT_MAX_CHARS 80

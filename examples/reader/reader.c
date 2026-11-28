@@ -1,7 +1,8 @@
 /*
  * Reader: plain text books from the card's books folder, page by page. A tap
  * on the right two thirds of the page turns forward, on the left third back.
- * The position in every book is kept, and the last book opens again.
+ * The position in every book is kept, and the last book opens again. Large
+ * text (the default) or normal text is chosen on the book list.
  */
 #include "mosscode.h"
 
@@ -18,9 +19,10 @@ static int s_hist_n;
 
 static mc_ui_id_t s_ids[MAX_BOOKS + 8];
 static int s_n_ids;
-static mc_ui_id_t s_page, s_status, s_items[MAX_BOOKS];
+static mc_ui_id_t s_page, s_status, s_items[MAX_BOOKS], s_large_switch;
 static int s_n_items;
 static bool s_reading;
+static int32_t s_large = 1;
 
 /* ---- helpers --------------------------------------------------------------- */
 
@@ -173,6 +175,7 @@ static void open_book(const char *name)
     clear();
     s_reading = true;
     s_page = add(MC_UI_PAGE, "");
+    mc_ui_set_value(s_page, s_large); /* older systems know one size only */
     mc_ui_id_t list = add(MC_UI_LIST, 0);
     mc_ui_add(list, MC_UI_LIST_ITEM, "", &s_status);
     show_text();
@@ -242,6 +245,8 @@ static void show_books(void)
         add(MC_UI_TEXT, "Noch keine B\xC3\xBC" "cher. Lege Textdateien (.txt, UTF-8) in den Ordner "
                         "\xE2\x80\x9E" "books\xE2\x80\x9C auf der SD-Karte.");
     }
+    s_large_switch = add(MC_UI_SWITCH, "Gro\xC3\x9F" "e Schrift");
+    mc_ui_set_value(s_large_switch, s_large);
 }
 
 MC_APP_MAIN
@@ -252,6 +257,10 @@ MC_APP_MAIN
     }
     mc_ui_remove(probe);
 
+    int32_t large = 1;
+    if (mc_kv_get("large", &large, sizeof(large)) == (int32_t)sizeof(large)) {
+        s_large = large ? 1 : 0;
+    }
     char last[MC_FS_NAME_MAX];
     int32_t n = mc_kv_get("last", last, sizeof(last));
     if (n > 0 && last[n - 1] == '\0' && mc_fs_size(MC_FS_BOOKS, last) >= 0) {
@@ -268,6 +277,10 @@ MC_APP_MAIN
         }
         if (ev.kind == MC_UI_EV_BACKGROUND) {
             save_pos();
+        } else if (ev.kind == MC_UI_EV_CHANGE && !s_reading && ev.id == s_large_switch) {
+            s_large = ev.value ? 1 : 0;
+            mc_kv_set("large", &s_large, sizeof(s_large));
+            continue;
         } else if (ev.kind != MC_UI_EV_CLICK) {
             continue;
         }
