@@ -1,5 +1,5 @@
 /*
- * Mosscode SDK: API for WebAssembly apps (gate ABI 0.4). Functions marked
+ * Mosscode SDK: API for WebAssembly apps (gate ABI 0.8). Functions marked
  * with a newer ABI than 0.1 need that version as os_min in app.json.
  *
  * Apps are freestanding C compiled to wasm32 (no libc). Every function here
@@ -16,7 +16,7 @@
 #include <stdint.h>
 
 #define MC_GATE_ABI_MAJOR 0
-#define MC_GATE_ABI_MINOR 4
+#define MC_GATE_ABI_MINOR 8
 
 #define MC_IMPORT(name) __attribute__((import_module("env"), import_name(#name)))
 #define MC_APP_MAIN __attribute__((export_name("app_main"))) int32_t app_main(void)
@@ -112,6 +112,157 @@ MC_IMPORT(mc_fs_list) int32_t mc_fs_list(int32_t area, uint32_t index, char *nam
 /* Replaces a file in the own folder (all or nothing). */
 MC_IMPORT(mc_fs_write) mc_err_t mc_fs_write(const char *name, const void *data, uint32_t len);
 MC_IMPORT(mc_fs_remove) mc_err_t mc_fs_remove(const char *name);
+
+/* ---- gate ABI 0.8 ---------------------------------------------------------
+ * Everything below needs os_min "0.8". The structs are copied as they are;
+ * their sizes are fixed (checked at the end of this file).
+ */
+
+/* Frontlight: on/off and brightness 1..100 %. Needs FRONTLIGHT.
+ * frontlight_get fills two int32: on (0/1) and brightness. */
+MC_IMPORT(mc_frontlight_set) mc_err_t mc_frontlight_set(int32_t on, int32_t level);
+MC_IMPORT(mc_frontlight_get) mc_err_t mc_frontlight_get(int32_t out[2]);
+
+/* Rebuilds the whole E-paper (flickers, removes ghosting). Needs EPD_REFRESH. */
+MC_IMPORT(mc_display_full_refresh) mc_err_t mc_display_full_refresh(void);
+
+typedef struct {
+    char os_version[16];
+    uint16_t abi_major;
+    uint16_t abi_minor;
+    uint32_t uptime_s;
+    uint32_t apps_registered;
+    uint32_t apps_running;
+    uint32_t notifications;
+} mc_sysinfo_t;
+
+/* Needs SYSTEM. */
+MC_IMPORT(mc_sysinfo) mc_err_t mc_sysinfo(mc_sysinfo_t *out);
+
+typedef struct {
+    int16_t battery_percent; /* 0..100, -1 unknown */
+    int16_t battery_mv;      /* -1 unknown */
+    int8_t charging;         /* 1, 0, -1 unknown */
+    uint32_t idle_s;         /* standby after this many seconds without touch, 0 = never */
+} mc_power_info_t;
+
+/* Battery and standby; needs no capability. */
+MC_IMPORT(mc_power_info) mc_err_t mc_power_info(mc_power_info_t *out);
+
+/* ---- alarms and timer (need NOTIFY) --------------------------------------
+ * Four alarms, shared by all apps (the clock app shows them), and one
+ * countdown. When one is due, the OS rings and shows a notice. */
+#define MC_ALARM_MAX 4
+#define MC_ALARM_DAILY 0x7F /* days: bit 0 = Monday .. bit 6 = Sunday */
+
+typedef struct {
+    bool used;
+    bool on;
+    uint8_t hour, minute;
+    uint8_t days; /* bit 0 = Monday ... bit 6 = Sunday; 0 = never rings */
+} mc_alarm_t;
+
+MC_IMPORT(mc_alarm_get) mc_err_t mc_alarm_get(int32_t index, mc_alarm_t *out);
+/* used = false deletes the alarm. */
+MC_IMPORT(mc_alarm_set) mc_err_t mc_alarm_set(int32_t index, const mc_alarm_t *alarm);
+/* Countdown of 1 s .. 24 h; replaces a running one. */
+MC_IMPORT(mc_timer_start) mc_err_t mc_timer_start(uint32_t seconds);
+MC_IMPORT(mc_timer_stop) mc_err_t mc_timer_stop(void);
+/* Seconds left (>= 0, 0 if none runs) or an error (< 0). */
+MC_IMPORT(mc_timer_left) int32_t mc_timer_left(void);
+
+/* ---- mesh: MeshCore over LoRa ---------------------------------------------
+ * The OS runs one MeshCore node; apps share it. Reading needs LORA_RX;
+ * sending, the node's name, adverts, channels and forgetting contacts need
+ * LORA_TX. Contacts are named by the first 6 bytes of their public key.
+ * Channel slot 0 is the public channel, 1..3 are own channels. */
+#define MC_MESH_KEY_LEN 6
+#define MC_MESH_TEXT_MAX 160 /* bytes */
+#define MC_MESH_CHANNELS 4
+#define MC_MESH_DIRECT 0xFF  /* mc_mesh_message_t.channel of a direct message */
+#define MC_MESH_GONE 0xFE    /* ... of a message on a removed channel */
+
+#define MC_MESH_IN        0  /* received */
+#define MC_MESH_SENT      1  /* sent, no confirmation yet */
+#define MC_MESH_DELIVERED 2  /* the recipient confirmed it */
+#define MC_MESH_FAILED    3  /* no confirmation in time */
+
+typedef struct {
+    bool ready;              /* radio and mesh run */
+    char name[32];           /* this node */
+    uint8_t key[MC_MESH_KEY_LEN];
+    uint32_t contacts;
+    uint32_t messages;
+    uint32_t newest;         /* seq of the newest message, 0 if none: poll it */
+} mc_mesh_info_t;
+
+typedef struct {
+    char name[32];
+    uint8_t key[MC_MESH_KEY_LEN];
+    uint8_t type;            /* 1 chat, 2 repeater, 3 room, 4 sensor */
+    uint8_t hops;            /* 0xFF: path unknown */
+    uint32_t heard;          /* their clock, seconds since 1970 */
+} mc_mesh_contact_t;
+
+typedef struct {
+    uint32_t seq;            /* grows with every message */
+    uint32_t time;           /* seconds since 1970 */
+    uint8_t channel;         /* channel slot, or MC_MESH_DIRECT */
+    uint8_t key[MC_MESH_KEY_LEN]; /* contact of a direct message */
+    char peer[32];           /* contact, or the sender on a channel */
+    uint8_t state;           /* MC_MESH_IN ... MC_MESH_FAILED */
+    char text[MC_MESH_TEXT_MAX + 1];
+} mc_mesh_message_t;
+
+typedef struct {
+    char name[32];
+    char psk[48];            /* key to share, base64 */
+} mc_mesh_channel_t;
+
+MC_IMPORT(mc_mesh_info) mc_err_t mc_mesh_info(mc_mesh_info_t *out);
+MC_IMPORT(mc_mesh_contact) mc_err_t mc_mesh_contact(uint32_t index, mc_mesh_contact_t *out);
+/* Message @p index, 0 = newest (the OS keeps the last 40). */
+MC_IMPORT(mc_mesh_message) mc_err_t mc_mesh_message(uint32_t index, mc_mesh_message_t *out);
+/* MC_ERR_NOT_FOUND for a free slot. */
+MC_IMPORT(mc_mesh_channel) mc_err_t mc_mesh_channel(uint32_t slot, mc_mesh_channel_t *out);
+MC_IMPORT(mc_mesh_send) mc_err_t mc_mesh_send(const uint8_t key[MC_MESH_KEY_LEN], const char *text);
+MC_IMPORT(mc_mesh_send_channel) mc_err_t mc_mesh_send_channel(uint32_t slot, const char *text);
+/* Announces the node to everyone in reach. */
+MC_IMPORT(mc_mesh_advert) mc_err_t mc_mesh_advert(void);
+MC_IMPORT(mc_mesh_set_name) mc_err_t mc_mesh_set_name(const char *name);
+/* Forgets a contact; it comes back with its next advert. */
+MC_IMPORT(mc_mesh_contact_remove) mc_err_t mc_mesh_contact_remove(const uint8_t key[MC_MESH_KEY_LEN]);
+/* @p psk "" for none: "#name" is the hashtag channel every MeshCore app finds
+ * under that name, any other name a new private channel with a random key.
+ * A channel with the same key returns its slot. @p slot may be NULL. */
+MC_IMPORT(mc_mesh_channel_add) mc_err_t mc_mesh_channel_add(const char *name, const char *psk, uint32_t *slot);
+/* Not the public channel (slot 0). */
+MC_IMPORT(mc_mesh_channel_remove) mc_err_t mc_mesh_channel_remove(uint32_t slot);
+
+/* ---- radio settings (reading needs no capability) ------------------------ */
+typedef struct {
+    uint32_t freq_khz;       /* e.g. 869618 */
+    uint16_t bw_x10;         /* bandwidth in 0.1 kHz, e.g. 625 = 62.5 kHz */
+    uint8_t sf;              /* spreading factor 7..12 */
+    uint8_t cr;              /* coding rate 5..8 for 4/5..4/8 */
+    int8_t tx_dbm;
+    bool ready;              /* the radio runs */
+    uint32_t rx, tx;         /* packets since boot */
+    int16_t last_rssi;       /* dBm of the last packet */
+    int8_t last_snr;         /* dB */
+} mc_radio_t;
+
+MC_IMPORT(mc_radio_get) mc_err_t mc_radio_get(mc_radio_t *out);
+
+/* The OS copies these structs byte for byte. */
+_Static_assert(sizeof(mc_sysinfo_t) == 36, "ABI: mc_sysinfo_t");
+_Static_assert(sizeof(mc_power_info_t) == 12, "ABI: mc_power_info_t");
+_Static_assert(sizeof(mc_alarm_t) == 5, "ABI: mc_alarm_t");
+_Static_assert(sizeof(mc_mesh_info_t) == 52, "ABI: mc_mesh_info_t");
+_Static_assert(sizeof(mc_mesh_contact_t) == 44, "ABI: mc_mesh_contact_t");
+_Static_assert(sizeof(mc_mesh_message_t) == 212, "ABI: mc_mesh_message_t");
+_Static_assert(sizeof(mc_mesh_channel_t) == 80, "ABI: mc_mesh_channel_t");
+_Static_assert(sizeof(mc_radio_t) == 24, "ABI: mc_radio_t");
 
 /* ---- small helpers (no libc) --------------------------------------------- */
 void *memcpy(void *dst, const void *src, size_t n);

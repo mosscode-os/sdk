@@ -81,7 +81,11 @@ MC_APP_MAIN
 - **Speichern** über den eigenen Key/Value-Speicher (`mc_kv_get`/`mc_kv_set`, Schlüssel 1–15 Zeichen).
 - **Dateien** (ab Gate-ABI 0.4, Recht `SD`): eigener Ordner auf der SD-Karte (`MC_FS_DATA`, lesen und schreiben, wird mit der App gelöscht) und der gemeinsame Bücherordner `/books` (`MC_FS_BOOKS`, nur lesen): `mc_fs_read`, `mc_fs_size`, `mc_fs_list`, `mc_fs_write`, `mc_fs_remove`.
 - **Lesen:** Das Widget `MC_UI_PAGE` füllt den Rest der Seite mit Text und meldet über `mc_ui_get_value`, wie viele Bytes darauf passen; ein Tipp liefert die x-Position in Prozent.
-- **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`).
+- **System** (ab Gate-ABI 0.8): Frontlicht (`mc_frontlight_*`, Recht `FRONTLIGHT`), Voll-Refresh (`mc_display_full_refresh`, `EPD_REFRESH`), Systeminfo (`mc_sysinfo`, `SYSTEM`), Akku und Ruhezustand (`mc_power_info`, frei).
+- **Wecker und Timer** (ab 0.8, Recht `NOTIFY`): vier gemeinsame Weckzeiten (`mc_alarm_get/set`) und ein Countdown (`mc_timer_start/stop/left`); das OS klingelt und zeigt den Hinweis.
+- **Mesh** (ab 0.8): der MeshCore-Knoten des OS. Lesen mit `LORA_RX` (`mc_mesh_info`, `_contact`, `_message`, `_channel`), Senden, Name, Advert, Kanäle anlegen/entfernen und Kontakte vergessen mit `LORA_TX`. Neue Nachrichten erkennt eine App an `newest` in `mc_mesh_info` (abfragen, z. B. sekündlich). Funkeinstellungen lesen: `mc_radio_get` (frei).
+- **Strukturen** kopiert das OS byteweise; ihre Größen sind Teil des ABI und werden im Header mit `_Static_assert` geprüft.
+- **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`, System, Wecker, Mesh: `"0.8"`).
 
 ## Beispiele
 
