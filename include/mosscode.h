@@ -1,5 +1,5 @@
 /*
- * Mosscode SDK: API for WebAssembly apps (gate ABI 0.8). Functions marked
+ * Mosscode SDK: API for WebAssembly apps (gate ABI 0.10). Functions marked
  * with a newer ABI than 0.1 need that version as os_min in app.json.
  *
  * Apps are freestanding C compiled to wasm32 (no libc). Every function here
@@ -16,7 +16,7 @@
 #include <stdint.h>
 
 #define MC_GATE_ABI_MAJOR 0
-#define MC_GATE_ABI_MINOR 8
+#define MC_GATE_ABI_MINOR 10
 
 #define MC_IMPORT(name) __attribute__((import_module("env"), import_name(#name)))
 #define MC_APP_MAIN __attribute__((export_name("app_main"))) int32_t app_main(void)
@@ -55,6 +55,17 @@ typedef int32_t mc_ui_id_t;
 #define MC_UI_PAGE      11 /* text filling the rest of the page; get_value = bytes shown;
                               set_value = text size (0 normal, 1 large; set the text again);
                               a tap sends MC_UI_EV_CLICK with value = x in percent. Gate ABI 0.4 */
+/* Gate ABI 0.10 (os_min "0.10"). Since 0.10 a list is a card of rows; a row's
+ * text may have a smaller second line after '\n', set_value on a row shows a
+ * count at its end (0 hides it). */
+#define MC_UI_CARD      12 /* paper card that holds other widgets (no cards) */
+#define MC_UI_BUBBLE    13 /* chat bubble: value 0 received (left), 1 own (right); text after
+                              '\n' is the caption below; a tap sends MC_UI_EV_CLICK */
+#define MC_UI_CHOICE    14 /* options "a|b|c", value = chosen; a tap sends MC_UI_EV_CHANGE */
+#define MC_UI_CHIPS     15 /* round buttons "a|b|c"; a tap sends MC_UI_EV_CLICK, value = index */
+#define MC_UI_DIVIDER   16 /* line with a small centered text */
+#define MC_UI_IMAGE     17 /* built-in picture by name: "moos" */
+#define MC_UI_QR        18 /* QR code of the text (a link to share), 240 px; set_text changes it */
 
 #define MC_UI_INPUT_MAX_CHARS 80
 #define MC_UI_INPUT_BUF (MC_UI_INPUT_MAX_CHARS * 3 + 1)
@@ -84,6 +95,29 @@ MC_IMPORT(mc_ui_get_value) mc_err_t mc_ui_get_value(mc_ui_id_t id, int32_t *out)
 MC_IMPORT(mc_ui_get_text) mc_err_t mc_ui_get_text(mc_ui_id_t id, char *buf, uint32_t size);
 MC_IMPORT(mc_ui_remove) mc_err_t mc_ui_remove(mc_ui_id_t id);
 MC_IMPORT(mc_ui_next_event) mc_err_t mc_ui_next_event(mc_ui_event_t *ev, uint32_t timeout_ms);
+/* Round icon at the start of a row, button or switch: an MC_ICON_* symbol or
+ * up to 2 letters (initials); "" removes it. Gate ABI 0.10. */
+MC_IMPORT(mc_ui_set_icon) mc_err_t mc_ui_set_icon(mc_ui_id_t id, const char *icon);
+
+/* Symbols for mc_ui_set_icon (the launcher icon is a name in app.json). */
+#define MC_ICON_SETTINGS "\xEF\x80\x93"
+#define MC_ICON_HOME     "\xEF\x80\x95"
+#define MC_ICON_LIST     "\xEF\x80\x8B"
+#define MC_ICON_BELL     "\xEF\x83\xB3"
+#define MC_ICON_EDIT     "\xEF\x8C\x84"
+#define MC_ICON_FILE     "\xEF\x85\x9B"
+#define MC_ICON_REFRESH  "\xEF\x80\xA1"
+#define MC_ICON_CHECK    "\xEF\x80\x8C"
+#define MC_ICON_CLOCK    "\xEF\x80\x97"
+#define MC_ICON_BOOK     "\xEF\x80\xAD"
+#define MC_ICON_TOWER    "\xEF\x94\x99"
+#define MC_ICON_COMMENT  "\xEF\x81\xB5"
+#define MC_ICON_USER     "\xEF\x80\x87"
+#define MC_ICON_HASHTAG  "\xEF\x8A\x92"
+#define MC_ICON_SEARCH   "\xEF\x80\x82"
+#define MC_ICON_SEEDLING "\xEF\x93\x98"
+#define MC_ICON_STAR     "\xEF\x80\x85"
+#define MC_ICON_TRASH    "\xEF\x8B\xAD"
 
 /* ---- system -------------------------------------------------------------- */
 MC_IMPORT(mc_log) void mc_log(const char *text);

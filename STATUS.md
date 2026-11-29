@@ -3,6 +3,7 @@
 ## Aktueller Stand
 - Version 0.5.0: Beispiel `examples/radiolog` (`org.mosscode.radiolog`, „Funkbuch“) nutzt die Mesh- und Funk-Importe; im OS-Simulator mit Echo-Partner geprüft (installieren, Rechte, Anzeige).
 - Header für Gate-ABI 0.8 (mosscode v0.20.0): Frontlicht, Voll-Refresh, Systeminfo, Akku, Wecker und Timer, Mesh (MeshCore: Kontakte, Nachrichten, Kanäle, Senden) und Funkeinstellungen lesen. Strukturgrößen per `_Static_assert` festgelegt (dieselben Zahlen prüft das OS). Ältere Apps (`os_min` 0.1/0.4) laufen unverändert.
+- Header für Gate-ABI 0.10 (noch nicht committet): neue Widgets Karte, Sprechblase, Auswahlleiste, Chips, Trenner, Bild „moos“, QR-Code (`MC_UI_QR`), Listen als Karten mit zweiter Zeile und Zähler, Import `mc_ui_set_icon` und Symbole `MC_ICON_*`. Apps, die das nutzen, brauchen `os_min` "0.10".
 - Gate-ABI 0.4 (mosscode v0.15.0): Dateien (`mc_fs_*`, Recht `SD`) und Seiten-Widget `MC_UI_PAGE`.
 - Beispiel `examples/reader` (`org.mosscode.reader`, 1.1.0): Leser für `.txt` aus `/books`, große Schrift (Standard) umschaltbar.
 - Manifest `app.json` (Beispiel `examples/counter/app.json`) und `tools/pack-app.sh`: baut und packt `<id>-<version>.spore` mit dem `spore`-Werkzeug aus dem OS-Repo.
