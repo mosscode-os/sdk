@@ -6,7 +6,8 @@
  * the files it brings in its package (assets/, made by tools/gen_assets.py).
  *
  * A tap on the badge opens the editor: a tap on a row changes that part
- * (left half back, right half forward), "NAME" asks for the name with the
+ * (left half back, right half forward; after the last one comes "nichts",
+ * no part of that kind), "NAME" asks for the name with the
  * OS keyboard, "FERTIG" shows the badge again. A long press leads back to
  * the home screen, as on every canvas. In standby the badge stays visible.
  */
@@ -50,7 +51,7 @@ static const char FONTS[] = "fonts.bin";
 
 typedef struct {
     uint8_t version;
-    uint8_t part[SLOTS];
+    uint8_t part[SLOTS];   /* index in the slot; the slot's count means none */
     uint8_t len;
     char name[NAME_MAX];
 } badge_t;
@@ -172,7 +173,7 @@ static bool load_citizen(void)
         if (!s_count[s]) {
             return false;
         }
-        if (s_badge.part[s] >= s_count[s]) {
+        if (s_badge.part[s] > s_count[s]) {
             s_badge.part[s] = 0;
         }
     }
@@ -422,7 +423,8 @@ static void compose(int ox, int oy, int w, int h, bool frame, layer_t *layers, i
 static void draw_avatar(void)
 {
     for (int s = 0; s < SLOTS; s++) {
-        layer_start(&s_layers[s], &s_parts[s_first[s] + s_badge.part[s]], -1);
+        bool none = s_badge.part[s] >= s_count[s];
+        layer_start(&s_layers[s], none ? NULL : &s_parts[s_first[s] + s_badge.part[s]], -1);
     }
     compose((W - s_area_w) / 2, AV_Y, s_area_w, s_area_h, true, s_layers, SLOTS);
 }
@@ -564,9 +566,13 @@ static void draw_row(int r)
 
     char count[12], num[12];
     count[0] = '\0';
-    mc_strlcat(count, mc_itoa(s_badge.part[s] + 1, num), sizeof(count));
-    mc_strlcat(count, "/", sizeof(count));
-    mc_strlcat(count, mc_itoa(s_count[s], num), sizeof(count));
+    if (s_badge.part[s] >= s_count[s]) {
+        mc_strlcat(count, "nichts", sizeof(count));
+    } else {
+        mc_strlcat(count, mc_itoa(s_badge.part[s] + 1, num), sizeof(count));
+        mc_strlcat(count, "/", sizeof(count));
+        mc_strlcat(count, mc_itoa(s_count[s], num), sizeof(count));
+    }
     extent_t l = measure(F_LABEL, ROW_LABEL[r]), c = measure(F_LABEL, count);
     int space = 18, x = (W - l.width - space - c.width) / 2;
     int line = y + (ROW_H - (measure(F_LABEL, "H").bottom - measure(F_LABEL, "H").top)) / 2 -
@@ -635,7 +641,7 @@ static void edit_tap(int x, int y)
     }
     for (int r = 0; r < SLOTS; r++) {
         if (y >= row_y(r) - ROW_GAP / 2 && y < row_y(r) + ROW_H + ROW_GAP / 2) {
-            int s = ROW_SLOT[r], n = s_count[s];
+            int s = ROW_SLOT[r], n = s_count[s] + 1; /* the parts and "nichts" */
             s_badge.part[s] = (uint8_t)((s_badge.part[s] + (x < W / 2 ? n - 1 : 1)) % n);
             draw_avatar();
             draw_row(r);

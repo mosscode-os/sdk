@@ -96,7 +96,7 @@ MC_APP_MAIN
 | [`examples/counter`](examples/counter/counter.c) | Zähler mit Buttons, Speichern, Mitteilung bei jedem Zehner; erste App im Store |
 | [`examples/reader`](examples/reader/reader.c) | Leser für Textdateien aus `/books`: blättert seitenweise, merkt sich die Stelle je Buch |
 | [`examples/radiolog`](examples/radiolog/radiolog.c) | Funkbuch: Funkstatus und die letzten Nachrichten aller Chats und Kanäle des Mesh-Knotens; fragt alle 2 s ab und zeichnet nur bei Änderungen neu (Gate-ABI 0.8, `LORA_RX`/`LORA_TX`) |
-| [`examples/namebadge`](examples/namebadge/README.md) | Namensschild im Stil des 40C3 „Model Citizens“: Citizen aus Kopf, Augen, Nase, Mund und Körper, „HELLO my name is“ und der Name; zeichnet sein eigenes Bild aus Teilen und Schriften im Paket (Gate-ABI 0.12, `CANVAS`) |
+| [`examples/namebadge`](examples/namebadge/README.md) | „40C3_Namebadge“, Namensschild im Stil des 40C3 „Model Citizens“: Citizen aus Kopf, Augen, Nase, Mund und Körper (jedes Teil auch „nichts“), „HELLO my name is“ und der Name; zeichnet sein eigenes Bild aus Teilen und Schriften im Paket (Gate-ABI 0.12, `CANVAS`) |
 
 ## Lizenz
 

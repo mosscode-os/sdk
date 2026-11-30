@@ -1,9 +1,9 @@
-# Namensschild (40C3)
+# 40C3_Namebadge
 
 Namensschild für den 40C3 „Model Citizens“: oben ein Citizen aus dem Citizen Creator des Kongresses (Kopf, Augen, Nase, Mund, Körper), darunter „HELLO / my name is“ und der Name, in den Farben und Schriften des 40C3-Styleguides, über den ganzen Bildschirm im Hochformat.
 
 - Erster Start: Name eingeben (OS-Tastatur), dann den Citizen zusammenstellen.
-- Auf dem Schild: Tippen öffnet die Bearbeitung. Dort ändert ein Tipp auf eine Zeile das Teil (linke Hälfte zurück, rechte vor). „NAME“ ändert den Namen, „FERTIG“ zeigt das Schild.
+- Auf dem Schild: Tippen öffnet die Bearbeitung. Dort ändert ein Tipp auf eine Zeile das Teil (linke Hälfte zurück, rechte vor). Nach dem letzten Teil kommt „nichts“: Dann fehlt dieses Teil, z. B. ein Citizen ohne Nase oder nur ein Kopf ohne Körper. „NAME“ ändert den Namen, „FERTIG“ zeigt das Schild.
 - Langes Drücken führt zum Start, das gilt für jedes Canvas. Im Ruhezustand bleibt das Schild stehen.
 
 Die App zeigt zwei Dinge aus Gate-ABI 0.12: ein eigenes Bild über den ganzen Bildschirm (`mc_canvas_*`, Recht `CANVAS`) und Dateien im Paket (`mc_asset_read`, ohne Recht).

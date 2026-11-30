@@ -5,6 +5,8 @@ does, as a PNG in the four panel levels. Checks the asset formats and helps
 with the layout without a device.
 
     tools/preview.py OUT.png [--name NAME] [--parts B,H,M,N,E] [--all OUT2.png]
+
+A part index past the last part of its kind leaves that part out.
 """
 import argparse
 import os
@@ -141,7 +143,10 @@ def draw_badge(cz, fonts, choice, name):
     s.rect(ax + size - fpx, fy, fpx, size, LIGHT)
     s.rect(ax, fy + size - fpx, size, fpx, LIGHT)
     for slot in range(5):
-        p = [q for q in cz["parts"] if q["slot"] == slot][choice[slot]]
+        parts = [q for q in cz["parts"] if q["slot"] == slot]
+        if choice[slot] >= len(parts):  # "nichts": no part of this kind
+            continue
+        p = parts[choice[slot]]
         data, i = p["data"], 0
         for y in range(p["h"]):
             x = 0
