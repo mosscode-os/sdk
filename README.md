@@ -14,10 +14,10 @@ clang --print-targets | grep wasm32
 
 ## App bauen
 
-Die Beispiel-Apps liegen in eigenen Repos (siehe [Apps](#apps)); die Befehle unten nehmen den Zähler, geklont neben das SDK (`../counter`).
+Die Beispiel-Apps liegen in eigenen Repos (siehe [Apps](#apps)); die Befehle unten nehmen den Zähler aus einem Arbeitsordner mit `sdk/` und `apps/counter/` (`../apps/counter`).
 
 ```sh
-tools/build-app.sh build/counter.wasm ../counter/counter.c
+tools/build-app.sh build/counter.wasm ../apps/counter/counter.c
 ```
 
 ## Paket bauen
@@ -26,7 +26,7 @@ Eine App wird als `<id>-<version>.spore` verteilt: ein ZIP (ohne Kompression) mi
 
 ```sh
 (cd ../mosscode && cmake -S host -B build-host && cmake --build build-host --target spore)
-tools/pack-app.sh ../counter build/   # -> build/org.mosscode.counter-1.0.0.spore
+tools/pack-app.sh ../apps/counter build/   # -> build/org.mosscode.counter-1.0.0.spore
 ```
 
 `app.json` beschreibt die App:
@@ -47,8 +47,8 @@ Zum Ausprobieren im Simulator die App entpackt auf eine simulierte SD-Karte lege
 
 ```sh
 mkdir -p sd/apps/org.mosscode.counter
-cp ../counter/app.json sd/apps/org.mosscode.counter/
-tools/build-app.sh sd/apps/org.mosscode.counter/app.wasm ../counter/counter.c
+cp ../apps/counter/app.json sd/apps/org.mosscode.counter/
+tools/build-app.sh sd/apps/org.mosscode.counter/app.wasm ../apps/counter/counter.c
 ../mosscode/build-host/mc_sim --sd sd
 ```
 
@@ -93,7 +93,7 @@ MC_APP_MAIN
 
 ## Apps
 
-Jede App hat ihr eigenes Repo mit `app.json`, Quellen und `build.sh` (findet das SDK in `MOSSCODE_SDK` oder in `../sdk`). Version der App = Version des Repos.
+Jede App hat ihr eigenes Repo mit `app.json`, Quellen und `build.sh` (findet das SDK in `MOSSCODE_SDK`, in `../sdk` oder in `../../sdk`). Version der App = Version des Repos.
 
 | Repo | Inhalt |
 | --- | --- |
