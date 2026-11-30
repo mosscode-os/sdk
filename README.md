@@ -42,6 +42,7 @@ tools/pack-app.sh ../apps/counter build/   # -> build/org.mosscode.counter-1.0.0
 | `entry` | nein | Modul im Paket, Standard `app.wasm` |
 | `icon` | nein | `list`, `settings`, `home`, `image`, `mail`, `bell`, `edit`, `wifi`, `gps`, `call`, `folder`, `refresh`, `file`, `clock`, `book`, `sliders`, `tower`, `smile`, `comment`, `user`, `search`, `seedling`, `leaf`, `info`, `star`, `lock` |
 | `category`, `description` | nein | für den Store |
+| `i18n` | nein | Name und Beschreibung in anderen Sprachen, z. B. `{"en": {"name": "Counter", "description": "…"}}` (ab Gate-ABI 0.14) |
 
 Zum Ausprobieren im Simulator die App entpackt auf eine simulierte SD-Karte legen und in den Einstellungen den Entwicklermodus einschalten:
 
@@ -88,9 +89,10 @@ MC_APP_MAIN
 - **System** (ab Gate-ABI 0.8): Frontlicht (`mc_frontlight_*`, Recht `FRONTLIGHT`), Voll-Refresh (`mc_display_full_refresh`, `EPD_REFRESH`), Systeminfo (`mc_sysinfo`, `SYSTEM`), Akku und Ruhezustand (`mc_power_info`, frei).
 - **Wecker und Timer** (ab 0.8, Recht `NOTIFY`): vier gemeinsame Weckzeiten (`mc_alarm_get/set`) und ein Countdown (`mc_timer_start/stop/left`); das OS klingelt und zeigt den Hinweis.
 - **Mesh** (ab 0.8): der MeshCore-Knoten des OS. Lesen mit `LORA_RX` (`mc_mesh_info`, `_contact`, `_message`, `_channel`), Senden, Name, Advert, Kanäle anlegen/entfernen und Kontakte vergessen mit `LORA_TX`. Neue Nachrichten erkennt eine App an `newest` in `mc_mesh_info` (abfragen, z. B. sekündlich). Funkeinstellungen lesen: `mc_radio_get` (frei).
+- **Sprachen** (ab Gate-ABI 0.14, frei): Deutsch und Englisch sind im OS, weitere Sprachen kommen als Sprachpakete aus dem Store. Die App bringt ihre Texte in `assets/strings.txt` mit, je Sprache ein Abschnitt (`[de]`, `[en]`, …) mit Zeilen `schlüssel=Text` (Escapes `\n` und `\\`, Platzhalter `{1}`–`{9}` statt printf, in jeder Sprache dieselben; `spore pack` prüft das). `mc_text` (bzw. `mc_tr` mit wechselnden Puffern) liefert den Text in der aktiven Sprache: erst aus einem Sprachpaket, dann aus `strings.txt` (aktive Sprache, Englisch, Deutsch), sonst den Schlüssel. `mc_text_fmt` setzt die Platzhalter ein, `mc_lang_get` nennt den Sprachcode. Wechselt die Sprache, beendet das OS die App und startet sie neu.
 - **Strukturen** kopiert das OS byteweise; ihre Größen sind Teil des ABI und werden im Header mit `_Static_assert` geprüft.
 - **Kein Code vor `app_main`:** Module mit WASM-Startfunktion oder den Exporten `__wasm_call_ctors`, `__post_instantiate`, `_initialize` lehnt das OS ab (sie liefen, bevor das OS die App beenden kann). `build-app.sh` erzeugt keine davon; Konstruktoren gibt es daher nicht.
-- **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`, System, Wecker, Mesh: `"0.8"`, Widgets aus 0.10: `"0.10"`, Bild und Dateien im Paket: `"0.12"`).
+- **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`, System, Wecker, Mesh: `"0.8"`, Widgets aus 0.10: `"0.10"`, Bild und Dateien im Paket: `"0.12"`, Sprachen: `"0.14"`).
 
 ## Apps
 

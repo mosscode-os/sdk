@@ -1,5 +1,5 @@
 /*
- * Mosscode SDK: API for WebAssembly apps (gate ABI 0.12). Functions marked
+ * Mosscode SDK: API for WebAssembly apps (gate ABI 0.14). Functions marked
  * with a newer ABI than 0.1 need that version as os_min in app.json.
  *
  * Apps are freestanding C compiled to wasm32 (no libc). Every function here
@@ -16,7 +16,7 @@
 #include <stdint.h>
 
 #define MC_GATE_ABI_MAJOR 0
-#define MC_GATE_ABI_MINOR 12
+#define MC_GATE_ABI_MINOR 14
 
 #define MC_IMPORT(name) __attribute__((import_module("env"), import_name(#name)))
 #define MC_APP_MAIN __attribute__((export_name("app_main"))) int32_t app_main(void)
@@ -327,6 +327,30 @@ MC_IMPORT(mc_canvas_fill) mc_err_t mc_canvas_fill(int32_t x, int32_t y, int32_t 
 /* Shows what was drawn since the last flush. */
 MC_IMPORT(mc_canvas_flush) mc_err_t mc_canvas_flush(void);
 
+/* ---- gate ABI 0.14: languages ---------------------------------------------
+ * Free. German and English are built into the OS, more languages come as
+ * language packs from the store. An app brings its texts in
+ * assets/strings.txt, one section per language:
+ *
+ *     [de]
+ *     title=Zähler
+ *     count={1} Klicks
+ *     [en]
+ *     title=Counter
+ *     count={1} clicks
+ *
+ * Escapes \n and \\; placeholders {1} .. {9} (no printf formats), the same
+ * in every language (spore pack checks it). mc_text looks a key up in the
+ * language pack's section for this app, then in strings.txt in the active
+ * language, English, German. Not found: the key itself and MC_ERR_NOT_FOUND.
+ * Both return the length (>= 0) or an error. When the language changes, the
+ * OS ends the app (MC_UI_EV_QUIT) and starts it again. Names and
+ * descriptions in other languages go into app.json:
+ *     "i18n": {"en": {"name": "Counter", "description": "..."}}
+ */
+MC_IMPORT(mc_lang_get) int32_t mc_lang_get(char *buf, uint32_t size);
+MC_IMPORT(mc_text) int32_t mc_text(const char *key, char *buf, uint32_t size);
+
 /* The OS copies these structs byte for byte. */
 _Static_assert(sizeof(mc_sysinfo_t) == 36, "ABI: mc_sysinfo_t");
 _Static_assert(sizeof(mc_power_info_t) == 12, "ABI: mc_power_info_t");
@@ -347,5 +371,17 @@ size_t strlen(const char *s);
 char *mc_itoa(int32_t v, char *buf);
 /* Appends @p src to @p dst (size @p size, always NUL-terminated); returns dst. */
 char *mc_strlcat(char *dst, const char *src, size_t size);
+
+/* Text @p key in the active language (mc_text) in one of 8 buffers of 160
+ * bytes that are used in turn: valid until 8 more calls. */
+const char *mc_tr(const char *key);
+
+/* Copies @p tmpl to @p buf and replaces {1} .. {9} with @p args (an index past
+ * @p n gives nothing); cut at a UTF-8 boundary. Returns the length. */
+size_t mc_text_fmtv(char *buf, size_t size, const char *tmpl, const char *const *args, size_t n);
+/* mc_text_fmt(buf, sizeof(buf), mc_tr("count"), mc_itoa(n, num)) */
+#define mc_text_fmt(buf, size, tmpl, ...)                                   \
+    mc_text_fmtv((buf), (size), (tmpl), (const char *const[]){__VA_ARGS__}, \
+                 sizeof((const char *const[]){__VA_ARGS__}) / sizeof(const char *))
 
 #endif

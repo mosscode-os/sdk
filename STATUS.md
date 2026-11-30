@@ -1,6 +1,7 @@
 # STATUS – Mosscode SDK
 
 ## Aktueller Stand
+- Version 0.10.0 (für mosscode v0.27.0, Gate-ABI 0.14): Sprachen. Importe `mc_lang_get` und `mc_text` (Texte aus `assets/strings.txt` je Sprache, vorher aus einem Sprachpaket), Helfer `mc_tr` (wechselnde Puffer) und `mc_text_fmt` (Platzhalter `{1}`–`{9}`) in der Mini-Laufzeit; `app.json`-Feld `i18n` für Namen und Beschreibungen. README beschreibt beides.
 - Version 0.9.0: Die Beispiel-Apps sind in eigene Repos gezogen (mit Historie): `counter`, `reader`, `radiolog`, `40c3-namebadge`. Die README verweist auf sie, die Befehle nehmen den Zähler aus `../apps/counter`.
 - Header für Gate-ABI 0.12 (mosscode v0.24.0): eigenes Bild über den ganzen Bildschirm (`mc_canvas_show/draw/fill/flush`, Recht `CANVAS`, Ereignis `MC_UI_EV_TAP`) und Dateien im Paket (`mc_asset_read/size`, frei). Liste der Symbole für `icon` in der README vervollständigt.
 - Header für Gate-ABI 0.8 (mosscode v0.20.0): Frontlicht, Voll-Refresh, Systeminfo, Akku, Wecker und Timer, Mesh (MeshCore: Kontakte, Nachrichten, Kanäle, Senden) und Funkeinstellungen lesen. Strukturgrößen per `_Static_assert` festgelegt (dieselben Zahlen prüft das OS). Ältere Apps (`os_min` 0.1/0.4) laufen unverändert.
