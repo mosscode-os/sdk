@@ -14,8 +14,10 @@ clang --print-targets | grep wasm32
 
 ## App bauen
 
+Die Beispiel-Apps liegen in eigenen Repos (siehe [Apps](#apps)); die Befehle unten nehmen den Zähler, geklont neben das SDK (`../counter`).
+
 ```sh
-tools/build-app.sh build/counter.wasm examples/counter/counter.c
+tools/build-app.sh build/counter.wasm ../counter/counter.c
 ```
 
 ## Paket bauen
@@ -24,7 +26,7 @@ Eine App wird als `<id>-<version>.spore` verteilt: ein ZIP (ohne Kompression) mi
 
 ```sh
 (cd ../mosscode && cmake -S host -B build-host && cmake --build build-host --target spore)
-tools/pack-app.sh examples/counter build/   # -> build/org.mosscode.counter-1.0.0.spore
+tools/pack-app.sh ../counter build/   # -> build/org.mosscode.counter-1.0.0.spore
 ```
 
 `app.json` beschreibt die App:
@@ -45,8 +47,8 @@ Zum Ausprobieren im Simulator die App entpackt auf eine simulierte SD-Karte lege
 
 ```sh
 mkdir -p sd/apps/org.mosscode.counter
-cp examples/counter/app.json sd/apps/org.mosscode.counter/
-tools/build-app.sh sd/apps/org.mosscode.counter/app.wasm examples/counter/counter.c
+cp ../counter/app.json sd/apps/org.mosscode.counter/
+tools/build-app.sh sd/apps/org.mosscode.counter/app.wasm ../counter/counter.c
 ../mosscode/build-host/mc_sim --sd sd
 ```
 
@@ -89,14 +91,16 @@ MC_APP_MAIN
 - **Strukturen** kopiert das OS byteweise; ihre Größen sind Teil des ABI und werden im Header mit `_Static_assert` geprüft.
 - **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`, System, Wecker, Mesh: `"0.8"`, Widgets aus 0.10: `"0.10"`, Bild und Dateien im Paket: `"0.12"`).
 
-## Beispiele
+## Apps
 
-| App | Inhalt |
+Jede App hat ihr eigenes Repo mit `app.json`, Quellen und `build.sh` (findet das SDK in `MOSSCODE_SDK` oder in `../sdk`). Version der App = Version des Repos.
+
+| Repo | Inhalt |
 | --- | --- |
-| [`examples/counter`](examples/counter/counter.c) | Zähler mit Buttons, Speichern, Mitteilung bei jedem Zehner; erste App im Store |
-| [`examples/reader`](examples/reader/reader.c) | Leser für Textdateien aus `/books`: blättert seitenweise, merkt sich die Stelle je Buch |
-| [`examples/radiolog`](examples/radiolog/radiolog.c) | Funkbuch: Funkstatus und die letzten Nachrichten aller Chats und Kanäle des Mesh-Knotens; fragt alle 2 s ab und zeichnet nur bei Änderungen neu (Gate-ABI 0.8, `LORA_RX`/`LORA_TX`) |
-| [`examples/namebadge`](examples/namebadge/README.md) | „40C3_Namebadge“, Namensschild im Stil des 40C3 „Model Citizens“: Citizen aus Kopf, Augen, Nase, Mund und Körper (jedes Teil auch „nichts“), „HELLO my name is“ und der Name; zeichnet sein eigenes Bild aus Teilen und Schriften im Paket (Gate-ABI 0.12, `CANVAS`) |
+| [counter](https://github.com/mosscode-os/counter) | Zähler mit Buttons, Speichern, Mitteilung bei jedem Zehner; erste App im Store, kleinster Einstieg |
+| [reader](https://github.com/mosscode-os/reader) | Leser für Textdateien aus `/books`: blättert seitenweise, merkt sich die Stelle je Buch (Gate-ABI 0.4, `SD`) |
+| [radiolog](https://github.com/mosscode-os/radiolog) | Funkbuch: Funkstatus und die letzten Nachrichten aller Chats und Kanäle des Mesh-Knotens; fragt alle 2 s ab und zeichnet nur bei Änderungen neu (Gate-ABI 0.8, `LORA_RX`/`LORA_TX`) |
+| [40c3-namebadge](https://github.com/mosscode-os/40c3-namebadge) | „40C3_Namebadge“: Namensschild im Stil des 40C3 „Model Citizens“; zeichnet sein eigenes Bild aus Teilen und Schriften im Paket (Gate-ABI 0.12, `CANVAS`) |
 
 ## Lizenz
 
