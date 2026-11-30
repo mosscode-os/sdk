@@ -38,7 +38,7 @@ tools/pack-app.sh examples/counter build/   # -> build/org.mosscode.counter-1.0.
 | `psram_kib` | ja | Speicherquote (Modul + 64 KiB linearer Speicher), 16–4096 |
 | `caps` | nein | Rechte, z. B. `["NOTIFY"]` |
 | `entry` | nein | Modul im Paket, Standard `app.wasm` |
-| `icon` | nein | `list`, `settings`, `home`, `image`, `mail`, `bell`, `edit`, `wifi`, `gps`, `call`, `folder`, `refresh` |
+| `icon` | nein | `list`, `settings`, `home`, `image`, `mail`, `bell`, `edit`, `wifi`, `gps`, `call`, `folder`, `refresh`, `file`, `clock`, `book`, `sliders`, `tower`, `smile`, `comment`, `user`, `search`, `seedling`, `leaf`, `info`, `star`, `lock` |
 | `category`, `description` | nein | für den Store |
 
 Zum Ausprobieren im Simulator die App entpackt auf eine simulierte SD-Karte legen und in den Einstellungen den Entwicklermodus einschalten:
@@ -81,11 +81,13 @@ MC_APP_MAIN
 - **Speichern** über den eigenen Key/Value-Speicher (`mc_kv_get`/`mc_kv_set`, Schlüssel 1–15 Zeichen).
 - **Dateien** (ab Gate-ABI 0.4, Recht `SD`): eigener Ordner auf der SD-Karte (`MC_FS_DATA`, lesen und schreiben, wird mit der App gelöscht) und der gemeinsame Bücherordner `/books` (`MC_FS_BOOKS`, nur lesen): `mc_fs_read`, `mc_fs_size`, `mc_fs_list`, `mc_fs_write`, `mc_fs_remove`.
 - **Lesen:** Das Widget `MC_UI_PAGE` füllt den Rest der Seite mit Text und meldet über `mc_ui_get_value`, wie viele Bytes darauf passen; ein Tipp liefert die x-Position in Prozent.
+- **Dateien im Paket** (ab Gate-ABI 0.12, frei): was die App in `assets/` mitbringt, nur lesen: `mc_asset_read`, `mc_asset_size` (Name wie im Paket, ohne `assets/`). Im Entwicklermodus liest eine entpackte App aus dem Ordner `assets/` neben `app.json`.
+- **Eigenes Bild** (ab Gate-ABI 0.12, Recht `CANVAS`): Statt der Widget-Seite zeigt `mc_canvas_show(1)` ein eigenes Bild über den ganzen Bildschirm (480 × 800, Hochformat, 4 Graustufen, ohne Statusleiste). Gezeichnet wird mit `mc_canvas_draw` (2 Bit pro Pixel, beliebige Rechtecke, auch in Streifen wegen des kleinen Speichers) und `mc_canvas_fill`; `mc_canvas_flush` bringt es auf den Bildschirm, das OS wählt den Refresh. Ein Tipp kommt als `MC_UI_EV_TAP` (Wert `x << 16 | y`). Langes Drücken führt immer zum Start. Im Ruhezustand bleibt das Bild stehen.
 - **System** (ab Gate-ABI 0.8): Frontlicht (`mc_frontlight_*`, Recht `FRONTLIGHT`), Voll-Refresh (`mc_display_full_refresh`, `EPD_REFRESH`), Systeminfo (`mc_sysinfo`, `SYSTEM`), Akku und Ruhezustand (`mc_power_info`, frei).
 - **Wecker und Timer** (ab 0.8, Recht `NOTIFY`): vier gemeinsame Weckzeiten (`mc_alarm_get/set`) und ein Countdown (`mc_timer_start/stop/left`); das OS klingelt und zeigt den Hinweis.
 - **Mesh** (ab 0.8): der MeshCore-Knoten des OS. Lesen mit `LORA_RX` (`mc_mesh_info`, `_contact`, `_message`, `_channel`), Senden, Name, Advert, Kanäle anlegen/entfernen und Kontakte vergessen mit `LORA_TX`. Neue Nachrichten erkennt eine App an `newest` in `mc_mesh_info` (abfragen, z. B. sekündlich). Funkeinstellungen lesen: `mc_radio_get` (frei).
 - **Strukturen** kopiert das OS byteweise; ihre Größen sind Teil des ABI und werden im Header mit `_Static_assert` geprüft.
-- **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`, System, Wecker, Mesh: `"0.8"`).
+- **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`, System, Wecker, Mesh: `"0.8"`, Widgets aus 0.10: `"0.10"`, Bild und Dateien im Paket: `"0.12"`).
 
 ## Beispiele
 
@@ -94,6 +96,7 @@ MC_APP_MAIN
 | [`examples/counter`](examples/counter/counter.c) | Zähler mit Buttons, Speichern, Mitteilung bei jedem Zehner; erste App im Store |
 | [`examples/reader`](examples/reader/reader.c) | Leser für Textdateien aus `/books`: blättert seitenweise, merkt sich die Stelle je Buch |
 | [`examples/radiolog`](examples/radiolog/radiolog.c) | Funkbuch: Funkstatus und die letzten Nachrichten aller Chats und Kanäle des Mesh-Knotens; fragt alle 2 s ab und zeichnet nur bei Änderungen neu (Gate-ABI 0.8, `LORA_RX`/`LORA_TX`) |
+| [`examples/namebadge`](examples/namebadge/README.md) | Namensschild im Stil des 40C3 „Model Citizens“: Citizen aus Kopf, Augen, Nase, Mund und Körper, „HELLO my name is“ und der Name; zeichnet sein eigenes Bild aus Teilen und Schriften im Paket (Gate-ABI 0.12, `CANVAS`) |
 
 ## Lizenz
 

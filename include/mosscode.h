@@ -1,5 +1,5 @@
 /*
- * Mosscode SDK: API for WebAssembly apps (gate ABI 0.10). Functions marked
+ * Mosscode SDK: API for WebAssembly apps (gate ABI 0.12). Functions marked
  * with a newer ABI than 0.1 need that version as os_min in app.json.
  *
  * Apps are freestanding C compiled to wasm32 (no libc). Every function here
@@ -16,7 +16,7 @@
 #include <stdint.h>
 
 #define MC_GATE_ABI_MAJOR 0
-#define MC_GATE_ABI_MINOR 10
+#define MC_GATE_ABI_MINOR 12
 
 #define MC_IMPORT(name) __attribute__((import_module("env"), import_name(#name)))
 #define MC_APP_MAIN __attribute__((export_name("app_main"))) int32_t app_main(void)
@@ -75,6 +75,7 @@ typedef int32_t mc_ui_id_t;
 #define MC_UI_EV_FOREGROUND 3
 #define MC_UI_EV_BACKGROUND 4
 #define MC_UI_EV_QUIT       5  /* return from app_main soon */
+#define MC_UI_EV_TAP        6  /* tap on the canvas: value = x << 16 | y (gate ABI 0.12) */
 
 typedef struct {
     int32_t kind;
@@ -287,6 +288,44 @@ typedef struct {
 } mc_radio_t;
 
 MC_IMPORT(mc_radio_get) mc_err_t mc_radio_get(mc_radio_t *out);
+
+/* ---- gate ABI 0.12 --------------------------------------------------------
+ * Files of the package: read only, no capability. The files an app brings
+ * in assets/ of its .spore (or the folder assets/ of an unpacked app in
+ * developer mode), by plain file name. Read returns the bytes read, size the
+ * file size (>= 0), or an error (< 0); MC_ERR_NOT_FOUND for unknown names.
+ */
+MC_IMPORT(mc_asset_read) int32_t mc_asset_read(const char *name, uint32_t offset, void *buf, uint32_t size);
+MC_IMPORT(mc_asset_size) int32_t mc_asset_size(const char *name);
+
+/*
+ * Canvas: needs CANVAS. Instead of its widget page the app shows a picture of
+ * its own on the whole screen (MC_CANVAS_W x MC_CANVAS_H, portrait), in four
+ * levels, without the status bar. A tap sends MC_UI_EV_TAP; a long press
+ * always leads back to the home screen like the pill in the status bar.
+ * Drawing changes the canvas; the screen follows with mc_canvas_flush (the OS
+ * picks the refresh: a large change gets a full refresh with clean greys,
+ * small ones are fast and show grey as a dot pattern until the next full
+ * one). In standby a shown canvas stays on the screen.
+ */
+#define MC_CANVAS_W 480
+#define MC_CANVAS_H 800
+#define MC_CANVAS_BLACK 0
+#define MC_CANVAS_DARK  1
+#define MC_CANVAS_LIGHT 2
+#define MC_CANVAS_WHITE 3
+
+/* on = 1 shows the canvas, 0 the widget page again. The canvas starts white. */
+MC_IMPORT(mc_canvas_show) mc_err_t mc_canvas_show(int32_t on);
+/* Copies w x h pixels to x/y: 2 bits each (MC_CANVAS_*), the leftmost in the
+ * high bits, every row starting on a new byte ((w + 3) / 4 bytes); len is the
+ * size of px. Parts outside the canvas are cut off. */
+MC_IMPORT(mc_canvas_draw) mc_err_t mc_canvas_draw(int32_t x, int32_t y, int32_t w, int32_t h, const void *px,
+                                                  uint32_t len);
+/* Fills a rectangle with one level. */
+MC_IMPORT(mc_canvas_fill) mc_err_t mc_canvas_fill(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t level);
+/* Shows what was drawn since the last flush. */
+MC_IMPORT(mc_canvas_flush) mc_err_t mc_canvas_flush(void);
 
 /* The OS copies these structs byte for byte. */
 _Static_assert(sizeof(mc_sysinfo_t) == 36, "ABI: mc_sysinfo_t");
