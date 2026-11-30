@@ -89,6 +89,7 @@ MC_APP_MAIN
 - **Wecker und Timer** (ab 0.8, Recht `NOTIFY`): vier gemeinsame Weckzeiten (`mc_alarm_get/set`) und ein Countdown (`mc_timer_start/stop/left`); das OS klingelt und zeigt den Hinweis.
 - **Mesh** (ab 0.8): der MeshCore-Knoten des OS. Lesen mit `LORA_RX` (`mc_mesh_info`, `_contact`, `_message`, `_channel`), Senden, Name, Advert, Kanäle anlegen/entfernen und Kontakte vergessen mit `LORA_TX`. Neue Nachrichten erkennt eine App an `newest` in `mc_mesh_info` (abfragen, z. B. sekündlich). Funkeinstellungen lesen: `mc_radio_get` (frei).
 - **Strukturen** kopiert das OS byteweise; ihre Größen sind Teil des ABI und werden im Header mit `_Static_assert` geprüft.
+- **Kein Code vor `app_main`:** Module mit WASM-Startfunktion oder den Exporten `__wasm_call_ctors`, `__post_instantiate`, `_initialize` lehnt das OS ab (sie liefen, bevor das OS die App beenden kann). `build-app.sh` erzeugt keine davon; Konstruktoren gibt es daher nicht.
 - **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`, System, Wecker, Mesh: `"0.8"`, Widgets aus 0.10: `"0.10"`, Bild und Dateien im Paket: `"0.12"`).
 
 ## Apps
