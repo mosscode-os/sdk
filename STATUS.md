@@ -1,6 +1,7 @@
 # STATUS – Mosscode SDK
 
 ## Aktueller Stand
+- Version 0.11.0 (für mosscode v0.32.0, Gate-ABI 0.18): `mc_radio_t.managed` – der Funk gehört gerade einer anderen App (Meshtastic), Ändern geht dann nur dort. Größe von `mc_radio_t` unverändert (24 Byte). Die Meshtastic-Funktionen des Gates sind nur für C-Apps und daher nicht im SDK.
 - Version 0.10.2: `tools/pack-app.sh` packt auch Tastaturpakete (`"type": "keyboard"`).
 - Version 0.10.1: `tools/pack-app.sh` packt auch Sprachpakete (`"type": "lang"`: nur `app.json` und `assets/`, kein Modul).
 - Version 0.10.0 (für mosscode v0.27.0, Gate-ABI 0.14): Sprachen. Importe `mc_lang_get` und `mc_text` (Texte aus `assets/strings.txt` je Sprache, vorher aus einem Sprachpaket), Helfer `mc_tr` (wechselnde Puffer) und `mc_text_fmt` (Platzhalter `{1}`–`{9}`) in der Mini-Laufzeit; `app.json`-Feld `i18n` für Namen und Beschreibungen. README beschreibt beides.

@@ -285,6 +285,7 @@ typedef struct {
     uint32_t rx, tx;         /* packets since boot */
     int16_t last_rssi;       /* dBm of the last packet */
     int8_t last_snr;         /* dB */
+    bool managed;            /* another app sets the radio (Meshtastic, gate ABI 0.18): only it can change it */
 } mc_radio_t;
 
 MC_IMPORT(mc_radio_get) mc_err_t mc_radio_get(mc_radio_t *out);
