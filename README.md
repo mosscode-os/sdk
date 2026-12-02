@@ -94,7 +94,13 @@ MC_APP_MAIN
 - **NDEF-Hilfen** (`#include "mosscode_ndef.h"`, ab SDK 0.13.0): Nachrichten lesen (`mc_ndef_next`, `mc_ndef_kind`, `mc_ndef_text`, `mc_ndef_uri`, `mc_ndef_vcard_get` für `FN`, `TEL`, `EMAIL` …) und bauen (`mc_ndef_writer_init`, `mc_ndef_add_text`, `mc_ndef_add_uri`, `mc_ndef_add_vcard`, `mc_ndef_add_mime`, `mc_ndef_add`). Reiner Code ohne OS-Aufruf und ohne Recht, mit denselben Namen wie die OS-Bibliothek `mc_ndef`. `build-app.sh` baut ihn immer mit; was eine App nicht nutzt, wirft der Linker weg. `tools/test.sh` prüft die Hilfen.
 - **Strukturen** kopiert das OS byteweise; ihre Größen sind Teil des ABI und werden im Header mit `_Static_assert` geprüft.
 - **Kein Code vor `app_main`:** Module mit WASM-Startfunktion oder den Exporten `__wasm_call_ctors`, `__post_instantiate`, `_initialize` lehnt das OS ab (sie liefen, bevor das OS die App beenden kann). `build-app.sh` erzeugt keine davon; Konstruktoren gibt es daher nicht.
-- **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`, System, Wecker, Mesh: `"0.8"`, Widgets aus 0.10: `"0.10"`, Bild und Dateien im Paket: `"0.12"`, Sprachen: `"0.14"`, NFC: `"0.19"`, mehrzeiliges Eingabefeld `MC_UI_TEXTAREA`: `"0.20"`).
+- **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`, System, Wecker, Mesh: `"0.8"`, Widgets aus 0.10: `"0.10"`, Bild und Dateien im Paket: `"0.12"`, Sprachen: `"0.14"`, NFC: `"0.19"`, mehrzeiliges Eingabefeld `MC_UI_TEXTAREA`: `"0.20"`, Bilder aus Dateien, `mc_ui_set_image`, Tab-Leiste `MC_UI_TABS` und die erweiterten Mesh-Funktionen: `"0.21"`).
+- **Bilder** (ab Gate-ABI 0.21): `MC_UI_IMAGE` zeigt eine `.mci`-Datei aus dem Paket (`"asset:logo.mci"`, Datei in `assets/`) oder aus dem Datenordner (`"file:foto.mci"`, Recht `SD`). Das OS lädt die Datei selbst, große Bilder brauchen also keinen Platz im Speicher der App. Mit leerem Text entsteht ein leeres Bild, das `mc_ui_set_image` mit Pixeln wie beim Canvas füllt (gut für kleine, selbst gezeichnete Bilder). Höchstens 448 × 800 Pixel, vier Graustufen. Eine `.mci` macht `tools/mci.py` aus PNG oder PGM (ohne Zusatzpakete; skaliert mit `--width`/`--height`, rastert die Graustufen, `--no-dither` für Zeichnungen):
+
+  ```sh
+  tools/mci.py logo.png ../apps/meine-app/assets/logo.mci --width 200
+  ```
+- **Mesh im Detail** (ab Gate-ABI 0.21, Rechte `LORA_RX`/`LORA_TX`): die Mesh-Funktionen, die bisher nur eingebaute C-Apps hatten: Nachrichtendetails (`mc_mesh_message_ex`, gelesen, löschen, erneut senden), Kontaktdetails und -flags, Kanal-Einstellungen mit Bereich, Blockieren, Einstellungen des Knotens, Ping und Trace, Anmelden an Repeatern und Räumen, Status, Telemetrie, Regionen, Nachbarn, Zugriffsliste, Konsole, Export und Import (`mc_mesh_*` im Header), dazu `mc_time_from_epoch`.
 
 ## Apps
 

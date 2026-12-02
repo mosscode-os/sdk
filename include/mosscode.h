@@ -1,5 +1,5 @@
 /*
- * Mosscode SDK: API for WebAssembly apps (gate ABI 0.19). Functions marked
+ * Mosscode SDK: API for WebAssembly apps (gate ABI 0.21). Functions marked
  * with a newer ABI than 0.1 need that version as os_min in app.json.
  *
  * Apps are freestanding C compiled to wasm32 (no libc). Every function here
@@ -16,7 +16,7 @@
 #include <stdint.h>
 
 #define MC_GATE_ABI_MAJOR 0
-#define MC_GATE_ABI_MINOR 20
+#define MC_GATE_ABI_MINOR 21
 
 #define MC_IMPORT(name) __attribute__((import_module("env"), import_name(#name)))
 #define MC_APP_MAIN __attribute__((export_name("app_main"))) int32_t app_main(void)
@@ -64,10 +64,14 @@ typedef int32_t mc_ui_id_t;
 #define MC_UI_CHOICE    14 /* options "a|b|c", value = chosen; a tap sends MC_UI_EV_CHANGE */
 #define MC_UI_CHIPS     15 /* round buttons "a|b|c"; a tap sends MC_UI_EV_CLICK, value = index */
 #define MC_UI_DIVIDER   16 /* line with a small centered text */
-#define MC_UI_IMAGE     17 /* built-in picture by name: "moos" */
+#define MC_UI_IMAGE     17 /* picture, centered: "moos" (built in); since gate ABI 0.21 also
+                              "asset:NAME" (a .mci file of the package), "file:NAME" (a .mci
+                              file in the data folder, needs SD) or "" (set with mc_ui_set_image) */
 #define MC_UI_QR        18 /* QR code of the text (a link to share), 240 px; set_text changes it */
 #define MC_UI_TEXTAREA  19 /* text input over several lines, up to MC_UI_TEXTAREA_MAX_CHARS; the text
                               wraps, otherwise like MC_UI_INPUT. Gate ABI 0.20 */
+#define MC_UI_TABS      20 /* tab bar "a|b|c", value = open tab; a tap sends MC_UI_EV_CHANGE with
+                              its index, the app then shows that tab below. Gate ABI 0.21 */
 
 #define MC_UI_INPUT_MAX_CHARS 80
 #define MC_UI_INPUT_BUF (MC_UI_INPUT_MAX_CHARS * 3 + 1)
@@ -104,6 +108,17 @@ MC_IMPORT(mc_ui_next_event) mc_err_t mc_ui_next_event(mc_ui_event_t *ev, uint32_
  * up to 2 letters (initials); "" removes it. Gate ABI 0.10. */
 MC_IMPORT(mc_ui_set_icon) mc_err_t mc_ui_set_icon(mc_ui_id_t id, const char *icon);
 
+/* Pictures (gate ABI 0.21): pixels as on the canvas (2 bits each, MC_CANVAS_*,
+ * the leftmost in the high bits, rows of (w + 3) / 4 bytes). A .mci file
+ * (tools/mci.py makes one from PNG or PGM) is "MCI2", width and height (16 bit,
+ * little endian) and the rows; large pictures are best shown by file name,
+ * so they need no room in the app's memory. */
+#define MC_IMAGE_MAX_W 448
+#define MC_IMAGE_MAX_H 800
+/* Replaces the picture of an MC_UI_IMAGE; len is the size of px. */
+MC_IMPORT(mc_ui_set_image) mc_err_t mc_ui_set_image(mc_ui_id_t id, int32_t w, int32_t h, const void *px,
+                                                    uint32_t len);
+
 /* Symbols for mc_ui_set_icon (the launcher icon is a name in app.json). */
 #define MC_ICON_SETTINGS "\xEF\x80\x93"
 #define MC_ICON_HOME     "\xEF\x80\x95"
@@ -133,6 +148,8 @@ MC_IMPORT(mc_kv_get) int32_t mc_kv_get(const char *key, void *buf, uint32_t size
 MC_IMPORT(mc_kv_set) mc_err_t mc_kv_set(const char *key, const void *buf, uint32_t size);
 MC_IMPORT(mc_time_now_ms) int64_t mc_time_now_ms(void);
 MC_IMPORT(mc_time_local) mc_err_t mc_time_local(mc_datetime_t *out);
+/* Local date and time of @p epoch (seconds since 1970, UTC). Gate ABI 0.21. */
+MC_IMPORT(mc_time_from_epoch) mc_err_t mc_time_from_epoch(uint32_t epoch, mc_datetime_t *out);
 
 /* ---- files (gate ABI 0.4, need SD) ---------------------------------------
  * MC_FS_DATA: the app's own folder on the card (read, write; removed with the
@@ -435,6 +452,245 @@ MC_IMPORT(mc_nfc_block_write) mc_err_t mc_nfc_block_write(uint32_t block, const 
 MC_IMPORT(mc_nfc_emulate) mc_err_t mc_nfc_emulate(const uint8_t *ndef, uint32_t len);
 MC_IMPORT(mc_nfc_emulate_stop) mc_err_t mc_nfc_emulate_stop(void);
 
+/* ---- gate ABI 0.21: mesh details ------------------------------------------
+ * More of the MeshCore node (see "mesh" above); everything here needs
+ * os_min "0.21". Reading and marking as read need LORA_RX; everything else
+ * LORA_TX. A chat is a channel slot, or MC_MESH_DIRECT with a contact key;
+ * for a channel the key may be NULL. */
+#define MC_MESH_ATTEMPTS 3        /* sends of a direct message, the last one by flood */
+#define MC_MESH_BLOCKED_MAX 8
+#define MC_MESH_MSGF_UNREAD  0x01 /* received and not yet read */
+#define MC_MESH_MSGF_MENTION 0x02 /* names this node: "@[name]" */
+#define MC_MESH_MSGF_CLI     0x04 /* a command to a repeater or room, or its reply */
+#define MC_MESH_MSGF_ROOM    0x08 /* a post in a room (key: the room), peer: its author */
+#define MC_MESH_CF_FAVOURITE 0x01 /* contact flags */
+#define MC_MESH_CF_MUTED     0x80
+
+typedef struct {
+    mc_mesh_message_t m;
+    uint8_t hops;            /* received: hops it travelled, 0xFF unknown */
+    int8_t snr_x4;           /* received: SNR in 1/4 dB */
+    uint8_t repeats;         /* own channel message: times heard repeated */
+    uint8_t attempt;         /* own direct message: sends so far */
+    uint8_t flags;           /* MC_MESH_MSGF_* */
+} mc_mesh_message_ex_t;
+
+typedef struct {
+    char name[32];
+    uint8_t pub[32];         /* full public key */
+    uint8_t type;            /* 1 chat, 2 repeater, 3 room, 4 sensor */
+    uint8_t flags;           /* MC_MESH_CF_* */
+    uint8_t path_len;        /* hops of the known path, 0xFF unknown */
+    uint8_t hash_size;       /* bytes per hop in path */
+    uint8_t path[64];
+    int32_t lat_e6, lon_e6;  /* position from its advert, 0/0 none */
+    uint32_t advert_time;    /* their clock */
+    uint32_t heard;          /* our clock: last advert or path update, 0 unknown */
+} mc_mesh_contact_info_t;
+
+#define MC_MESH_NOTIFY_ALL      0
+#define MC_MESH_NOTIFY_MENTIONS 1
+#define MC_MESH_NOTIFY_NONE     2
+#define MC_MESH_SCOPE_MAX 32     /* region name incl. NUL */
+
+typedef struct {
+    uint8_t notify;          /* MC_MESH_NOTIFY_* */
+    uint8_t keep_days;       /* messages older than this are deleted, 0 = kept */
+    char scope[MC_MESH_SCOPE_MAX]; /* flood scope: "" = the node's (prefs.scope), "*" = none,
+                                      else this region (letters, digits, - _ .) */
+} mc_mesh_channel_prefs_t;
+
+typedef struct {
+    bool notify_new_contacts; /* notification when a node is heard for the first time */
+    bool share_position;      /* adverts carry the position below */
+    int32_t lat_e6, lon_e6;   /* own position in millionths of a degree, 0/0 none */
+    uint16_t advert_hours;    /* announce the node every so many hours, 0 = only by hand */
+    char scope[MC_MESH_SCOPE_MAX]; /* flood scope (region), "" none; letters, digits, - _ . */
+} mc_mesh_prefs_t;
+
+MC_IMPORT(mc_mesh_message_ex) mc_err_t mc_mesh_message_ex(uint32_t index, mc_mesh_message_ex_t *out);
+MC_IMPORT(mc_mesh_mark_read) mc_err_t mc_mesh_mark_read(uint32_t channel, const uint8_t key[MC_MESH_KEY_LEN]);
+MC_IMPORT(mc_mesh_message_delete) mc_err_t mc_mesh_message_delete(uint32_t seq);
+/* Deletes the messages of a chat; MC_MESH_GONE: of all removed channels. */
+MC_IMPORT(mc_mesh_chat_clear) mc_err_t mc_mesh_chat_clear(uint32_t channel, const uint8_t key[MC_MESH_KEY_LEN]);
+/* Sends an own message again: a direct one with a new attempt (by flood
+ * after a failure), a channel message as the same packet. */
+MC_IMPORT(mc_mesh_resend) mc_err_t mc_mesh_resend(uint32_t seq);
+MC_IMPORT(mc_mesh_contact_info) mc_err_t mc_mesh_contact_info(const uint8_t key[MC_MESH_KEY_LEN],
+                                                              mc_mesh_contact_info_t *out);
+/* Sets favourite and muted; other flags stay. */
+MC_IMPORT(mc_mesh_contact_set_flags) mc_err_t mc_mesh_contact_set_flags(const uint8_t key[MC_MESH_KEY_LEN],
+                                                                        uint32_t flags);
+/* Forgets the path: the next message goes by flood and finds a new one. */
+MC_IMPORT(mc_mesh_reset_path) mc_err_t mc_mesh_reset_path(const uint8_t key[MC_MESH_KEY_LEN]);
+/* Not the public channel (slot 0). */
+MC_IMPORT(mc_mesh_channel_rename) mc_err_t mc_mesh_channel_rename(uint32_t slot, const char *name);
+MC_IMPORT(mc_mesh_channel_prefs) mc_err_t mc_mesh_channel_prefs(uint32_t slot, mc_mesh_channel_prefs_t *out);
+MC_IMPORT(mc_mesh_channel_set_prefs) mc_err_t mc_mesh_channel_set_prefs(uint32_t slot,
+                                                                        const mc_mesh_channel_prefs_t *prefs);
+/* Channel senders whose messages are dropped, by name (blocked 1, or 0 to
+ * unblock). MC_ERR_FULL past MC_MESH_BLOCKED_MAX. */
+MC_IMPORT(mc_mesh_block) mc_err_t mc_mesh_block(const char *name, int32_t blocked);
+/* Blocked name @p index; MC_ERR_NOT_FOUND past the end. */
+MC_IMPORT(mc_mesh_blocked) mc_err_t mc_mesh_blocked(uint32_t index, char name[32]);
+MC_IMPORT(mc_mesh_prefs) mc_err_t mc_mesh_prefs(mc_mesh_prefs_t *out);
+MC_IMPORT(mc_mesh_set_prefs) mc_err_t mc_mesh_set_prefs(const mc_mesh_prefs_t *prefs);
+/* Announces the node only to direct neighbours (zero hop). */
+MC_IMPORT(mc_mesh_advert_local) mc_err_t mc_mesh_advert_local(void);
+/* The node's full public key, to share it. */
+MC_IMPORT(mc_mesh_self_pub) mc_err_t mc_mesh_self_pub(uint8_t out[32]);
+
+/* ---- gate ABI 0.21: mesh tools --------------------------------------------
+ * Adding a contact, setting a path, ping and trace need LORA_TX, the result
+ * LORA_RX. One ping or trace at a time: a new one replaces the last; poll
+ * mc_mesh_probe until it is no longer MC_MESH_PROBE_WAITING. */
+#define MC_MESH_PROBE_HOPS 16
+
+#define MC_MESH_PROBE_NONE  0
+#define MC_MESH_PROBE_PING  1    /* a request by flood: finds the path, answers with the battery */
+#define MC_MESH_PROBE_TRACE 2    /* along the known path and back: the SNR at every hop */
+
+#define MC_MESH_PROBE_IDLE      0
+#define MC_MESH_PROBE_WAITING   1
+#define MC_MESH_PROBE_DONE      2
+#define MC_MESH_PROBE_NO_ANSWER 3
+
+typedef struct {
+    uint8_t kind;            /* MC_MESH_PROBE_NONE ... MC_MESH_PROBE_TRACE */
+    uint8_t state;           /* MC_MESH_PROBE_IDLE ... MC_MESH_PROBE_NO_ANSWER */
+    uint8_t key[MC_MESH_KEY_LEN];
+    uint32_t rtt_ms;         /* there and back */
+    uint8_t out_hops;        /* ping: hops to the contact */
+    uint8_t back_hops;       /* ping: hops of the answer */
+    uint8_t n;               /* hops in hash[] (trace: there and back) */
+    uint8_t hash[MC_MESH_PROBE_HOPS]; /* first byte of each repeater's key */
+    int8_t snr_x4[MC_MESH_PROBE_HOPS + 1]; /* trace: SNR at each hop, the last one here (1/4 dB) */
+    uint16_t battery_mv;     /* ping: the contact's battery, 0 unknown */
+} mc_mesh_probe_t;
+
+/* Adds a contact by its full public key (from a link or QR code), or renames
+ * a known one. @p type 1 chat, 2 repeater, 3 room, 4 sensor. */
+MC_IMPORT(mc_mesh_contact_add) mc_err_t mc_mesh_contact_add(const uint8_t pub[32], const char *name, uint32_t type);
+/* Sets the path by hand: @p n one-byte repeater hashes (at most
+ * MC_MESH_PROBE_HOPS), 0 = direct neighbour (@p hashes may then be NULL). */
+MC_IMPORT(mc_mesh_set_path) mc_err_t mc_mesh_set_path(const uint8_t key[MC_MESH_KEY_LEN], const uint8_t *hashes,
+                                                      uint32_t n);
+MC_IMPORT(mc_mesh_ping) mc_err_t mc_mesh_ping(const uint8_t key[MC_MESH_KEY_LEN]);
+/* Needs a known path of one-byte hashes with at least one repeater
+ * (MC_ERR_INVALID_STATE otherwise). */
+MC_IMPORT(mc_mesh_trace) mc_err_t mc_mesh_trace(const uint8_t key[MC_MESH_KEY_LEN]);
+MC_IMPORT(mc_mesh_probe) mc_err_t mc_mesh_probe(mc_mesh_probe_t *out);
+
+/* ---- gate ABI 0.21: mesh servers ------------------------------------------
+ * Repeaters, rooms and sensors. Login, requests and commands need LORA_TX,
+ * their result LORA_RX. One login or request at a time: a new one replaces
+ * the last; poll mc_mesh_remote until it is no longer
+ * MC_MESH_REMOTE_WAITING. Export and import need LORA_TX and SD and use
+ * MC_MESH_EXPORT_FILE in the app's data folder (MC_FS_DATA). */
+#define MC_MESH_READINGS_MAX 12
+#define MC_MESH_PASSWORD_MAX 15
+#define MC_MESH_PEERS_MAX 24
+#define MC_MESH_EXPORT_FILE "meshcore-export.json"
+
+#define MC_MESH_REMOTE_NONE       0
+#define MC_MESH_REMOTE_LOGIN      1
+#define MC_MESH_REMOTE_STATUS     2 /* statistics of a repeater or room */
+#define MC_MESH_REMOTE_TELEMETRY  3 /* sensors as Cayenne LPP */
+#define MC_MESH_REMOTE_REGIONS    4 /* regions a repeater passes floods for; needs a known path */
+#define MC_MESH_REMOTE_ACCESS     5 /* access list of a repeater or room (admins only) */
+#define MC_MESH_REMOTE_NEIGHBOURS 6 /* repeaters a repeater hears directly, newest first */
+
+#define MC_MESH_REMOTE_IDLE      0
+#define MC_MESH_REMOTE_WAITING   1
+#define MC_MESH_REMOTE_DONE      2
+#define MC_MESH_REMOTE_DENIED    3 /* login refused */
+#define MC_MESH_REMOTE_NO_ANSWER 4 /* also a wrong password: servers stay silent */
+
+/* A telemetry value as Cayenne LPP encodes it (raw integers, sign-extended):
+ * 103 temperature 0.1 °C, 104 humidity 0.5 %, 115 pressure 0.1 hPa,
+ * 116 voltage 0.01 V, 117 current 0.001 A, 136 GPS lat, lon 0.0001°, alt 0.01 m ... */
+typedef struct {
+    uint8_t channel;         /* 1 = the node itself */
+    uint8_t type;
+    uint8_t n;               /* values in v[] */
+    int32_t v[3];
+} mc_mesh_reading_t;
+
+typedef struct {
+    uint16_t battery_mv;
+    uint16_t tx_queue;
+    int16_t noise_floor;     /* dBm */
+    int16_t last_rssi;       /* dBm */
+    int16_t last_snr_x4;
+    uint16_t err_events;
+    uint32_t packets_recv, packets_sent;
+    uint32_t air_secs;       /* time spent sending */
+    uint32_t uptime_secs;
+    uint32_t sent_flood, sent_direct, recv_flood, recv_direct;
+    uint16_t direct_dups, flood_dups;
+    uint32_t rx_air_secs;    /* repeater: time spent receiving */
+    uint32_t recv_errors;    /* repeater */
+    uint16_t posted, pushed; /* room: posts stored, posts delivered */
+} mc_mesh_status_t;
+
+/* An entry of an access list or a neighbour list. */
+typedef struct {
+    uint8_t key[MC_MESH_KEY_LEN]; /* first bytes of its public key */
+    uint8_t permissions;     /* access list: 1 read only, 2 read/write, 3 admin */
+    int8_t snr_x4;           /* neighbours: SNR it was last heard with, 1/4 dB */
+    uint32_t heard_secs;     /* neighbours: seconds since it was last heard */
+} mc_mesh_peer_t;
+
+typedef struct {
+    uint8_t kind;            /* MC_MESH_REMOTE_NONE ... MC_MESH_REMOTE_NEIGHBOURS */
+    uint8_t state;           /* MC_MESH_REMOTE_IDLE ... MC_MESH_REMOTE_NO_ANSWER */
+    uint8_t key[MC_MESH_KEY_LEN];
+    uint32_t rtt_ms;
+    bool admin;              /* login */
+    uint8_t permissions;     /* login: 0 guest, 1 read only, 2 read/write, 3 admin */
+    uint8_t fw_level;
+    uint32_t their_time;     /* their clock in the answer, 0 unknown */
+    mc_mesh_status_t status;
+    uint8_t n;               /* telemetry: values in readings[] */
+    mc_mesh_reading_t readings[MC_MESH_READINGS_MAX];
+    char text[MC_MESH_TEXT_MAX + 1]; /* regions, separated by commas ("*": also unscoped) */
+    uint16_t total;          /* neighbours the repeater knows (may be more than came) */
+    uint8_t n_peers;         /* access list, neighbours: entries in peers[] */
+    mc_mesh_peer_t peers[MC_MESH_PEERS_MAX];
+} mc_mesh_remote_t;
+
+typedef struct {
+    bool admin;
+    uint8_t permissions;
+    uint32_t since;          /* seconds since 1970, 0 unknown */
+} mc_mesh_session_t;
+
+typedef struct {
+    bool identity;           /* the private key was taken over */
+    uint16_t contacts;       /* added or updated */
+    uint16_t channels;       /* added */
+    uint16_t skipped;        /* no room left */
+} mc_mesh_import_t;
+
+/* Logs in to a repeater, room or sensor; @p password "" for a guest. A room
+ * then sends its posts since the last one (MC_MESH_MSGF_ROOM). */
+MC_IMPORT(mc_mesh_login) mc_err_t mc_mesh_login(const uint8_t key[MC_MESH_KEY_LEN], const char *password);
+MC_IMPORT(mc_mesh_logout) mc_err_t mc_mesh_logout(const uint8_t key[MC_MESH_KEY_LEN]);
+/* MC_ERR_NOT_FOUND if not logged in. */
+MC_IMPORT(mc_mesh_session) mc_err_t mc_mesh_session(const uint8_t key[MC_MESH_KEY_LEN], mc_mesh_session_t *out);
+/* Status, telemetry, regions, access list or neighbours (MC_MESH_REMOTE_STATUS
+ * ... MC_MESH_REMOTE_NEIGHBOURS). */
+MC_IMPORT(mc_mesh_request) mc_err_t mc_mesh_request(const uint8_t key[MC_MESH_KEY_LEN], uint32_t kind);
+MC_IMPORT(mc_mesh_remote) mc_err_t mc_mesh_remote(mc_mesh_remote_t *out);
+/* A command line for a repeater or room (admins); command and reply land in
+ * the messages with MC_MESH_MSGF_CLI. */
+MC_IMPORT(mc_mesh_command) mc_err_t mc_mesh_command(const uint8_t key[MC_MESH_KEY_LEN], const char *text);
+/* Writes identity (with the private key!) and configuration to the export
+ * file; import reads it back, merging contacts and channels. The file may also
+ * hold only a private key as 128 hex digits (as the MeshCore app exports it). */
+MC_IMPORT(mc_mesh_export) mc_err_t mc_mesh_export(void);
+MC_IMPORT(mc_mesh_import) mc_err_t mc_mesh_import(mc_mesh_import_t *out);
+
 /* The OS copies these structs byte for byte. */
 _Static_assert(sizeof(mc_sysinfo_t) == 36, "ABI: mc_sysinfo_t");
 _Static_assert(sizeof(mc_power_info_t) == 12, "ABI: mc_power_info_t");
@@ -447,6 +703,18 @@ _Static_assert(sizeof(mc_radio_t) == 24, "ABI: mc_radio_t");
 _Static_assert(sizeof(mc_nfc_tag_t) == 48, "ABI: mc_nfc_tag_t");
 _Static_assert(sizeof(mc_nfc_key_t) == 8, "ABI: mc_nfc_key_t");
 _Static_assert(sizeof(mc_nfc_status_t) == 8, "ABI: mc_nfc_status_t");
+_Static_assert(sizeof(mc_datetime_t) == 8, "ABI: mc_datetime_t");
+_Static_assert(sizeof(mc_mesh_message_ex_t) == 220, "ABI: mc_mesh_message_ex_t");
+_Static_assert(sizeof(mc_mesh_contact_info_t) == 148, "ABI: mc_mesh_contact_info_t");
+_Static_assert(sizeof(mc_mesh_channel_prefs_t) == 34, "ABI: mc_mesh_channel_prefs_t");
+_Static_assert(sizeof(mc_mesh_prefs_t) == 48, "ABI: mc_mesh_prefs_t");
+_Static_assert(sizeof(mc_mesh_probe_t) == 52, "ABI: mc_mesh_probe_t");
+_Static_assert(sizeof(mc_mesh_reading_t) == 16, "ABI: mc_mesh_reading_t");
+_Static_assert(sizeof(mc_mesh_status_t) == 60, "ABI: mc_mesh_status_t");
+_Static_assert(sizeof(mc_mesh_peer_t) == 12, "ABI: mc_mesh_peer_t");
+_Static_assert(sizeof(mc_mesh_remote_t) == 732, "ABI: mc_mesh_remote_t");
+_Static_assert(sizeof(mc_mesh_session_t) == 8, "ABI: mc_mesh_session_t");
+_Static_assert(sizeof(mc_mesh_import_t) == 8, "ABI: mc_mesh_import_t");
 
 /* ---- small helpers (no libc) --------------------------------------------- */
 void *memcpy(void *dst, const void *src, size_t n);
