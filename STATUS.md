@@ -1,6 +1,7 @@
 # STATUS – Mosscode SDK
 
 ## Aktueller Stand
+- Version 0.12.0 (für mosscode v0.33.0, Gate-ABI 0.19): NFC. Importe `mc_nfc_status`, `_scan`, `_ndef_read`, `_ndef_write`, `_block_read`, `_block_write`, `_emulate`, `_emulate_stop` (Recht `NFC`), Strukturen `mc_nfc_tag_t` (48 Byte), `mc_nfc_key_t`, `mc_nfc_status_t` (je 8 Byte) mit `_Static_assert`; der Header beschreibt das NDEF-Format an einem Beispiel. README: Regel „NFC“, `os_min` "0.19".
 - Version 0.11.0 (für mosscode v0.32.0, Gate-ABI 0.18): `mc_radio_t.managed` – der Funk gehört gerade einer anderen App (Meshtastic), Ändern geht dann nur dort. Größe von `mc_radio_t` unverändert (24 Byte). Die Meshtastic-Funktionen des Gates sind nur für C-Apps und daher nicht im SDK.
 - Version 0.10.2: `tools/pack-app.sh` packt auch Tastaturpakete (`"type": "keyboard"`).
 - Version 0.10.1: `tools/pack-app.sh` packt auch Sprachpakete (`"type": "lang"`: nur `app.json` und `assets/`, kein Modul).
@@ -16,6 +17,7 @@
 - `tools/build-app.sh`: baut mit clang + wasm-ld, 64 KiB Speicher, 8 KiB Stack.
 
 ## Offene Aufgaben
+- NDEF-Helfer (Text, Link, vCard bauen und lesen) in der Mini-Laufzeit, wie `mc_ndef` im OS.
 - `spore new` (Vorlage), `spore run` (Simulator mit der App), `spore push` (aufs Gerät im Entwicklermodus).
 - Simulator für App-Entwickler (OS-Simulator mit geladener .wasm-Datei).
 - Weitere Importe: Netz (WLAN, Welle 2), Store.

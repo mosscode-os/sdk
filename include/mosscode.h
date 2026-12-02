@@ -1,5 +1,5 @@
 /*
- * Mosscode SDK: API for WebAssembly apps (gate ABI 0.14). Functions marked
+ * Mosscode SDK: API for WebAssembly apps (gate ABI 0.19). Functions marked
  * with a newer ABI than 0.1 need that version as os_min in app.json.
  *
  * Apps are freestanding C compiled to wasm32 (no libc). Every function here
@@ -16,7 +16,7 @@
 #include <stdint.h>
 
 #define MC_GATE_ABI_MAJOR 0
-#define MC_GATE_ABI_MINOR 14
+#define MC_GATE_ABI_MINOR 19
 
 #define MC_IMPORT(name) __attribute__((import_module("env"), import_name(#name)))
 #define MC_APP_MAIN __attribute__((export_name("app_main"))) int32_t app_main(void)
@@ -352,6 +352,84 @@ MC_IMPORT(mc_canvas_flush) mc_err_t mc_canvas_flush(void);
 MC_IMPORT(mc_lang_get) int32_t mc_lang_get(char *buf, uint32_t size);
 MC_IMPORT(mc_text) int32_t mc_text(const char *key, char *buf, uint32_t size);
 
+/* ---- gate ABI 0.19: NFC (needs NFC) ----------------------------------------
+ * The device reads and writes NFC tags and can itself act as a tag (an
+ * NTAG215 that a phone reads). mc_nfc_scan waits up to timeout_ms (at most
+ * 5000) for a tag and keeps it as the app's current tag; the other calls work
+ * on it: MC_ERR_INVALID_STATE without one, MC_ERR_IO if it left the field,
+ * MC_ERR_NOT_FOUND from mc_nfc_scan if none came. Calls block while the
+ * reader talks to the tag.
+ *
+ * NDEF messages are the plain record sequence (NFC Forum NDEF 1.0) without
+ * the TLV a tag stores around it, e.g. a URI record "https://example.org":
+ *     D1 01 0C 55 04 'e' 'x' 'a' 'm' 'p' 'l' 'e' '.' 'o' 'r' 'g'
+ * (header MB|ME|SR|well-known, type length 1, payload length 12, type 'U',
+ * prefix code 4 = "https://", the rest of the link). Reading returns the
+ * length (>= 0) or an error; MC_ERR_BUF_TOO_SMALL if the message is larger.
+ *
+ * Blocks: block_size bytes each (4 on NTAG/Ultralight and most ISO 15693
+ * tags, 16 on MIFARE Classic). Writing refuses blocks that could lock or
+ * break the tag (UID, lock and configuration pages, sector trailers) with
+ * MC_ERR_INVALID_ARG. MIFARE Classic needs a key: pass NULL for key A
+ * FF FF FF FF FF FF; a wrong key gives MC_ERR_DENIED.
+ *
+ * Emulation lasts until mc_nfc_emulate_stop or the end of the app; nobody
+ * can read tags meanwhile (MC_ERR_INVALID_STATE). */
+#define MC_NFC_NDEF_MAX 1024 /* largest message to read or write */
+#define MC_NFC_EMU_MAX 491   /* largest message of the emulated tag */
+#define MC_NFC_BLOCK_MAX 32
+
+#define MC_NFC_TECH_A 1 /* ISO 14443 A */
+#define MC_NFC_TECH_B 2
+#define MC_NFC_TECH_F 3 /* FeliCa */
+#define MC_NFC_TECH_V 4 /* ISO 15693 */
+
+#define MC_NFC_FAMILY_OTHER      0
+#define MC_NFC_FAMILY_ULTRALIGHT 1 /* NTAG21x, MIFARE Ultralight */
+#define MC_NFC_FAMILY_CLASSIC    2 /* MIFARE Classic */
+#define MC_NFC_FAMILY_ISO_DEP    3 /* DESFire, ST25TA, ... */
+#define MC_NFC_FAMILY_VICINITY   4 /* ISO 15693: ICODE, ST25DV */
+#define MC_NFC_FAMILY_FELICA     5
+
+typedef struct {
+    uint8_t tech;        /* MC_NFC_TECH_* */
+    uint8_t family;      /* MC_NFC_FAMILY_* */
+    uint8_t uid_len;
+    uint8_t sak;         /* NFC-A */
+    uint8_t uid[10];
+    uint16_t atqa;       /* NFC-A */
+    uint16_t block_size; /* 0: no block access */
+    uint16_t blocks;
+    uint16_t user_bytes; /* user memory, roughly the room for NDEF */
+    uint16_t reserved;
+    char name[24];       /* "NTAG215", "MIFARE Classic 1K", ... */
+} mc_nfc_tag_t;
+
+typedef struct {
+    uint8_t key[6];
+    uint8_t key_b; /* 1: key B */
+    uint8_t reserved;
+} mc_nfc_key_t;
+
+typedef struct {
+    uint8_t ready;      /* the device has NFC */
+    uint8_t emu_state;  /* 0 off, 1 waiting for a reader, 2 a reader is reading */
+    uint8_t emu_mine;   /* this app emulates */
+    uint8_t reserved;
+    uint32_t emu_reads; /* readers since the emulation started */
+} mc_nfc_status_t;
+
+MC_IMPORT(mc_nfc_status) mc_err_t mc_nfc_status(mc_nfc_status_t *out);
+MC_IMPORT(mc_nfc_scan) mc_err_t mc_nfc_scan(uint32_t timeout_ms, mc_nfc_tag_t *out);
+MC_IMPORT(mc_nfc_ndef_read) int32_t mc_nfc_ndef_read(uint8_t *buf, uint32_t size);
+MC_IMPORT(mc_nfc_ndef_write) mc_err_t mc_nfc_ndef_write(const uint8_t *msg, uint32_t len);
+MC_IMPORT(mc_nfc_block_read) int32_t mc_nfc_block_read(uint32_t block, const mc_nfc_key_t *key, uint8_t *buf,
+                                                       uint32_t size);
+MC_IMPORT(mc_nfc_block_write) mc_err_t mc_nfc_block_write(uint32_t block, const mc_nfc_key_t *key,
+                                                          const uint8_t *data, uint32_t len);
+MC_IMPORT(mc_nfc_emulate) mc_err_t mc_nfc_emulate(const uint8_t *ndef, uint32_t len);
+MC_IMPORT(mc_nfc_emulate_stop) mc_err_t mc_nfc_emulate_stop(void);
+
 /* The OS copies these structs byte for byte. */
 _Static_assert(sizeof(mc_sysinfo_t) == 36, "ABI: mc_sysinfo_t");
 _Static_assert(sizeof(mc_power_info_t) == 12, "ABI: mc_power_info_t");
@@ -361,6 +439,9 @@ _Static_assert(sizeof(mc_mesh_contact_t) == 44, "ABI: mc_mesh_contact_t");
 _Static_assert(sizeof(mc_mesh_message_t) == 212, "ABI: mc_mesh_message_t");
 _Static_assert(sizeof(mc_mesh_channel_t) == 80, "ABI: mc_mesh_channel_t");
 _Static_assert(sizeof(mc_radio_t) == 24, "ABI: mc_radio_t");
+_Static_assert(sizeof(mc_nfc_tag_t) == 48, "ABI: mc_nfc_tag_t");
+_Static_assert(sizeof(mc_nfc_key_t) == 8, "ABI: mc_nfc_key_t");
+_Static_assert(sizeof(mc_nfc_status_t) == 8, "ABI: mc_nfc_status_t");
 
 /* ---- small helpers (no libc) --------------------------------------------- */
 void *memcpy(void *dst, const void *src, size_t n);
