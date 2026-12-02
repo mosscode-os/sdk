@@ -1,6 +1,7 @@
 # STATUS – Mosscode SDK
 
 ## Aktueller Stand
+- Version 0.14.0 (für mosscode v0.35.0, Gate-ABI 0.20): Widget `MC_UI_TEXTAREA` (19), mehrzeiliges Eingabefeld bis `MC_UI_TEXTAREA_MAX_CHARS` (500) Zeichen, Puffer `MC_UI_TEXTAREA_BUF`; keine neuen Importe. Apps damit brauchen `os_min` "0.20".
 - Version 0.13.0 (für mosscode v0.34.0, Gate-ABI 0.19): NDEF-Hilfen `include/mosscode_ndef.h` + `lib/mosscode_ndef.c` (lesen und bauen: Text, Link, vCard mit `mc_ndef_vcard_get`/`mc_ndef_add_vcard`, beliebige MIME-Datensätze), ohne libc, von `build-app.sh` immer mitgebaut (ungenutzt fällt es weg: der Zähler bleibt byteidentisch). Erster SDK-Test: `tools/test.sh` (Host mit ASan/UBSan, dieselben Fälle wie `mc_ndef` im OS, plus WASM-Build). `MC_ALARM_ONCE`: ein Wecker ohne Tage klingelt ab OS 0.34 einmal.
 - Version 0.12.0 (für mosscode v0.33.0, Gate-ABI 0.19): NFC. Importe `mc_nfc_status`, `_scan`, `_ndef_read`, `_ndef_write`, `_block_read`, `_block_write`, `_emulate`, `_emulate_stop` (Recht `NFC`), Strukturen `mc_nfc_tag_t` (48 Byte), `mc_nfc_key_t`, `mc_nfc_status_t` (je 8 Byte) mit `_Static_assert`; der Header beschreibt das NDEF-Format an einem Beispiel. README: Regel „NFC“, `os_min` "0.19".
 - Version 0.11.0 (für mosscode v0.32.0, Gate-ABI 0.18): `mc_radio_t.managed` – der Funk gehört gerade einer anderen App (Meshtastic), Ändern geht dann nur dort. Größe von `mc_radio_t` unverändert (24 Byte). Die Meshtastic-Funktionen des Gates sind nur für C-Apps und daher nicht im SDK.

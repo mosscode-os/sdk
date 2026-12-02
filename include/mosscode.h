@@ -16,7 +16,7 @@
 #include <stdint.h>
 
 #define MC_GATE_ABI_MAJOR 0
-#define MC_GATE_ABI_MINOR 19
+#define MC_GATE_ABI_MINOR 20
 
 #define MC_IMPORT(name) __attribute__((import_module("env"), import_name(#name)))
 #define MC_APP_MAIN __attribute__((export_name("app_main"))) int32_t app_main(void)
@@ -66,9 +66,13 @@ typedef int32_t mc_ui_id_t;
 #define MC_UI_DIVIDER   16 /* line with a small centered text */
 #define MC_UI_IMAGE     17 /* built-in picture by name: "moos" */
 #define MC_UI_QR        18 /* QR code of the text (a link to share), 240 px; set_text changes it */
+#define MC_UI_TEXTAREA  19 /* text input over several lines, up to MC_UI_TEXTAREA_MAX_CHARS; the text
+                              wraps, otherwise like MC_UI_INPUT. Gate ABI 0.20 */
 
 #define MC_UI_INPUT_MAX_CHARS 80
 #define MC_UI_INPUT_BUF (MC_UI_INPUT_MAX_CHARS * 3 + 1)
+#define MC_UI_TEXTAREA_MAX_CHARS 500
+#define MC_UI_TEXTAREA_BUF (MC_UI_TEXTAREA_MAX_CHARS * 3 + 1)
 
 #define MC_UI_EV_CLICK      1
 #define MC_UI_EV_CHANGE     2

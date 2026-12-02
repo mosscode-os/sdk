@@ -94,7 +94,7 @@ MC_APP_MAIN
 - **NDEF-Hilfen** (`#include "mosscode_ndef.h"`, ab SDK 0.13.0): Nachrichten lesen (`mc_ndef_next`, `mc_ndef_kind`, `mc_ndef_text`, `mc_ndef_uri`, `mc_ndef_vcard_get` für `FN`, `TEL`, `EMAIL` …) und bauen (`mc_ndef_writer_init`, `mc_ndef_add_text`, `mc_ndef_add_uri`, `mc_ndef_add_vcard`, `mc_ndef_add_mime`, `mc_ndef_add`). Reiner Code ohne OS-Aufruf und ohne Recht, mit denselben Namen wie die OS-Bibliothek `mc_ndef`. `build-app.sh` baut ihn immer mit; was eine App nicht nutzt, wirft der Linker weg. `tools/test.sh` prüft die Hilfen.
 - **Strukturen** kopiert das OS byteweise; ihre Größen sind Teil des ABI und werden im Header mit `_Static_assert` geprüft.
 - **Kein Code vor `app_main`:** Module mit WASM-Startfunktion oder den Exporten `__wasm_call_ctors`, `__post_instantiate`, `_initialize` lehnt das OS ab (sie liefen, bevor das OS die App beenden kann). `build-app.sh` erzeugt keine davon; Konstruktoren gibt es daher nicht.
-- **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`, System, Wecker, Mesh: `"0.8"`, Widgets aus 0.10: `"0.10"`, Bild und Dateien im Paket: `"0.12"`, Sprachen: `"0.14"`, NFC: `"0.19"`).
+- **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`, System, Wecker, Mesh: `"0.8"`, Widgets aus 0.10: `"0.10"`, Bild und Dateien im Paket: `"0.12"`, Sprachen: `"0.14"`, NFC: `"0.19"`, mehrzeiliges Eingabefeld `MC_UI_TEXTAREA`: `"0.20"`).
 
 ## Apps
 
