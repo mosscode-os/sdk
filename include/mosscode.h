@@ -189,12 +189,13 @@ MC_IMPORT(mc_power_info) mc_err_t mc_power_info(mc_power_info_t *out);
  * countdown. When one is due, the OS rings and shows a notice. */
 #define MC_ALARM_MAX 4
 #define MC_ALARM_DAILY 0x7F /* days: bit 0 = Monday .. bit 6 = Sunday */
+#define MC_ALARM_ONCE 0     /* no day: rings at the next occurrence, then switches itself off (OS 0.34) */
 
 typedef struct {
     bool used;
     bool on;
     uint8_t hour, minute;
-    uint8_t days; /* bit 0 = Monday ... bit 6 = Sunday; 0 = never rings */
+    uint8_t days; /* bit 0 = Monday ... bit 6 = Sunday; 0 = once (before OS 0.34: never) */
 } mc_alarm_t;
 
 MC_IMPORT(mc_alarm_get) mc_err_t mc_alarm_get(int32_t index, mc_alarm_t *out);

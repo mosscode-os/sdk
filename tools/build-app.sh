@@ -16,5 +16,5 @@ shift
     -Wl,--no-entry -Wl,--export=app_main \
     -Wl,--initial-memory=65536 -Wl,--max-memory=65536 -Wl,-z,stack-size=8192 \
     -Wl,--strip-all \
-    -o "$out" "$@" "$SDK/lib/mosscode_rt.c"
+    -o "$out" "$@" "$SDK/lib/mosscode_rt.c" "$SDK/lib/mosscode_ndef.c"
 echo "$out: $(wc -c < "$out") bytes"
