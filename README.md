@@ -12,6 +12,16 @@ clang mit dem Ziel `wasm32` und `wasm-ld` (LLVM lld). Ein WASI-SDK wird nicht ge
 clang --print-targets | grep wasm32
 ```
 
+## Neue App
+
+```sh
+tools/new-app.sh org.example.hallo hallo   # Vorlage: app.json, app.c, assets/strings.txt
+tools/run-app.sh hallo                     # bauen und im Simulator starten
+tools/push-app.sh hallo /media/$USER/SD    # entpackt auf eine microSD-Karte (Entwicklermodus)
+```
+
+`run-app.sh` legt die App entpackt auf eine simulierte Karte (`hallo/build/sd`, bleibt mit dem Datenordner zwischen den Läufen erhalten), schaltet im Simulator den Entwicklermodus ein und öffnet die App; weitere Optionen gehen an den Simulator (`--lang en`, `--headless --screenshot bild.bmp`). Der Simulator kommt aus dem Host-Build von mosscode (`../mosscode/build-host/mc_sim`, oder `MC_SIM` setzen). `push-app.sh` kopiert die App nach `/apps/<id>/` auf eine eingehängte Karte; auf dem Gerät lädt sie, sobald der Entwicklermodus an ist.
+
 ## App bauen
 
 Die Beispiel-Apps liegen in eigenen Repos (siehe [Apps](#apps)); die Befehle unten nehmen den Zähler aus einem Arbeitsordner mit `sdk/` und `apps/counter/` (`../apps/counter`).
@@ -39,19 +49,13 @@ tools/pack-app.sh ../apps/counter build/   # -> build/org.mosscode.counter-1.0.0
 | `os_min` | ja | kleinste Gate-ABI, z. B. `"0.1"` |
 | `psram_kib` | ja | Speicherquote (Modul + 64 KiB linearer Speicher), 16–4096 |
 | `caps` | nein | Rechte, z. B. `["NOTIFY"]` |
+| `data_kib` | nein | Platz für den Datenordner auf der SD-Karte in KiB, Standard 65536 (64 MiB), höchstens 4 GiB (ab OS 0.37) |
 | `entry` | nein | Modul im Paket, Standard `app.wasm` |
 | `icon` | nein | `list`, `settings`, `home`, `image`, `mail`, `bell`, `edit`, `wifi`, `gps`, `call`, `folder`, `refresh`, `file`, `clock`, `book`, `sliders`, `tower`, `smile`, `comment`, `user`, `search`, `seedling`, `leaf`, `info`, `star`, `lock` |
 | `category`, `description` | nein | für den Store |
 | `i18n` | nein | Name und Beschreibung in anderen Sprachen, z. B. `{"en": {"name": "Counter", "description": "…"}}` (ab Gate-ABI 0.14) |
 
-Zum Ausprobieren im Simulator die App entpackt auf eine simulierte SD-Karte legen und in den Einstellungen den Entwicklermodus einschalten:
-
-```sh
-mkdir -p sd/apps/org.mosscode.counter
-cp ../apps/counter/app.json sd/apps/org.mosscode.counter/
-tools/build-app.sh sd/apps/org.mosscode.counter/app.wasm ../apps/counter/counter.c
-../mosscode/build-host/mc_sim --sd sd
-```
+Zum Ausprobieren im Simulator: `tools/run-app.sh ../apps/counter` (siehe [Neue App](#neue-app)).
 
 In den Store kommen Apps über den Katalog [mosscode-os/spores](https://github.com/mosscode-os/spores), der sie signiert.
 
@@ -94,12 +98,15 @@ MC_APP_MAIN
 - **NDEF-Hilfen** (`#include "mosscode_ndef.h"`, ab SDK 0.13.0): Nachrichten lesen (`mc_ndef_next`, `mc_ndef_kind`, `mc_ndef_text`, `mc_ndef_uri`, `mc_ndef_vcard_get` für `FN`, `TEL`, `EMAIL` …) und bauen (`mc_ndef_writer_init`, `mc_ndef_add_text`, `mc_ndef_add_uri`, `mc_ndef_add_vcard`, `mc_ndef_add_mime`, `mc_ndef_add`). Reiner Code ohne OS-Aufruf und ohne Recht, mit denselben Namen wie die OS-Bibliothek `mc_ndef`. `build-app.sh` baut ihn immer mit; was eine App nicht nutzt, wirft der Linker weg. `tools/test.sh` prüft die Hilfen.
 - **Strukturen** kopiert das OS byteweise; ihre Größen sind Teil des ABI und werden im Header mit `_Static_assert` geprüft.
 - **Kein Code vor `app_main`:** Module mit WASM-Startfunktion oder den Exporten `__wasm_call_ctors`, `__post_instantiate`, `_initialize` lehnt das OS ab (sie liefen, bevor das OS die App beenden kann). `build-app.sh` erzeugt keine davon; Konstruktoren gibt es daher nicht.
-- **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`, System, Wecker, Mesh: `"0.8"`, Widgets aus 0.10: `"0.10"`, Bild und Dateien im Paket: `"0.12"`, Sprachen: `"0.14"`, NFC: `"0.19"`, mehrzeiliges Eingabefeld `MC_UI_TEXTAREA`: `"0.20"`, Bilder aus Dateien, `mc_ui_set_image`, Tab-Leiste `MC_UI_TABS` und die erweiterten Mesh-Funktionen: `"0.21"`).
+- **Gate-ABI:** `os_min` in `app.json` muss die kleinste Version nennen, deren Funktionen die App nutzt (Dateien und Seite: `"0.4"`, System, Wecker, Mesh: `"0.8"`, Widgets aus 0.10: `"0.10"`, Bild und Dateien im Paket: `"0.12"`, Sprachen: `"0.14"`, NFC: `"0.19"`, mehrzeiliges Eingabefeld `MC_UI_TEXTAREA`: `"0.20"`, Bilder aus Dateien, `mc_ui_set_image`, Tab-Leiste `MC_UI_TABS` und die erweiterten Mesh-Funktionen: `"0.21"`, Mehrzahl, Datenquote, Uhrzeit stellen und die System- und Store-Funktionen: `"0.22"`).
 - **Bilder** (ab Gate-ABI 0.21): `MC_UI_IMAGE` zeigt eine `.mci`-Datei aus dem Paket (`"asset:logo.mci"`, Datei in `assets/`) oder aus dem Datenordner (`"file:foto.mci"`, Recht `SD`). Das OS lädt die Datei selbst, große Bilder brauchen also keinen Platz im Speicher der App. Mit leerem Text entsteht ein leeres Bild, das `mc_ui_set_image` mit Pixeln wie beim Canvas füllt (gut für kleine, selbst gezeichnete Bilder). Höchstens 448 × 800 Pixel, vier Graustufen. Eine `.mci` macht `tools/mci.py` aus PNG oder PGM (ohne Zusatzpakete; skaliert mit `--width`/`--height`, rastert die Graustufen, `--no-dither` für Zeichnungen):
 
   ```sh
   tools/mci.py logo.png ../apps/meine-app/assets/logo.mci --width 200
   ```
+- **Mehrzahl** (ab Gate-ABI 0.22, frei): `mc_text_n("treffer", n, buf, size)` sucht `treffer.<Form>` und fällt auf `treffer.other` zurück. In `strings.txt` reichen für Deutsch und Englisch `treffer.one` und `treffer.other`; Sprachpakete ergänzen `treffer.few`, `treffer.many` usw., wo ihre Sprache sie braucht (Polnisch: 2 few, 5 many; Französisch zählt 0 wie 1).
+- **Datenquote** (ab OS 0.37): Alle Dateien im eigenen Ordner zusammen dürfen `data_kib` aus `app.json` belegen (Standard 64 MiB). Darüber hinaus liefert `mc_fs_write` `MC_ERR_QUOTA`; ersetzt eine Datei eine alte, zählt nur ihre neue Größe. `mc_fs_usage` (ab Gate-ABI 0.22, Recht `SD`) nennt Verbrauch und Quote in KiB.
+- **System und Store** (ab Gate-ABI 0.22): Uhrzeit stellen (`mc_time_set`), Ruhezustand und Ausschalten (`mc_power_set_idle`, `_sleep`, `_off`), Funk einstellen (`mc_radio_set`), Entwicklermodus (`mc_devmode_get/set`), Sprache und Tastaturen (`mc_lang_info/set`, `mc_kbd_info/set_active`), Anzeige (`mc_display_info`, `mc_display_set_mode`, `mc_display_set_crisp`) brauchen `SYSTEM` (Lesen von Sprachen, Tastaturen und Anzeige ist frei); der Store (`mc_store_load`, `_entry`, `_installed`, `_install`, `_remove`, `_rollback`) braucht `INSTALL`. Damit lassen sich Einstellungs- oder Store-Apps als WebAssembly schreiben.
 - **Mesh im Detail** (ab Gate-ABI 0.21, Rechte `LORA_RX`/`LORA_TX`): die Mesh-Funktionen, die bisher nur eingebaute C-Apps hatten: Nachrichtendetails (`mc_mesh_message_ex`, gelesen, löschen, erneut senden), Kontaktdetails und -flags, Kanal-Einstellungen mit Bereich, Blockieren, Einstellungen des Knotens, Ping und Trace, Anmelden an Repeatern und Räumen, Status, Telemetrie, Regionen, Nachbarn, Zugriffsliste, Konsole, Export und Import (`mc_mesh_*` im Header), dazu `mc_time_from_epoch`.
 
 ## Apps

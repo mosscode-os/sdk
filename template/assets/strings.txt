@@ -1,0 +1,10 @@
+[de]
+title=@NAME@
+tap=Antippen
+taps.one={1} Tipp
+taps.other={1} Tipps
+[en]
+title=@NAME@
+tap=Tap
+taps.one={1} tap
+taps.other={1} taps

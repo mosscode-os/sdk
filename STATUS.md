@@ -1,6 +1,7 @@
 # STATUS – Mosscode SDK
 
 ## Aktueller Stand
+- Version 0.16.0 (für mosscode 0.37.0, Gate-ABI 0.22): Header mit `mc_text_n` (Mehrzahl), `mc_fs_usage` und Feld `data_kib` (Datenquote), `mc_time_set`, Energie (`mc_power_set_idle/_sleep/_off`), `mc_radio_set`, Entwicklermodus, Store (`mc_store_*`, `mc_store_entry_t` mit `prev_version`), Sprachen und Tastaturen (`mc_lang_info/_set`, `mc_kbd_info/_set_active`), Anzeige (`mc_display_info/_set_mode/_set_crisp`); Größen per `_Static_assert`. Werkzeuge: `tools/new-app.sh` (Vorlage in `template/`), `tools/run-app.sh` (Simulator mit der App, Entwicklermodus, braucht `mc_sim --devmode --open`), `tools/push-app.sh` (entpackt auf eine eingehängte Karte); `tools/test.sh` baut eine App aus der Vorlage.
 - Version 0.15.0 (für mosscode v0.36.0, Gate-ABI 0.21): Bilder (`MC_UI_IMAGE` mit `asset:`/`file:`, Import `mc_ui_set_image`, `MC_IMAGE_MAX_W/H`) und das Werkzeug `tools/mci.py` (PNG/PGM → `.mci`, ohne Zusatzpakete), Tab-Leiste `MC_UI_TABS` (20), 31 Mesh-Importe aus Gate 0.9–0.11 und 0.21 (Nachrichtendetails, Kontakte, Kanal-Einstellungen mit Bereich, Einstellungen, Ping/Trace, Anmelden, Abfragen mit Nachbarn und Zugriffsliste, Konsole, Export/Import) mit Strukturen und `_Static_assert`, `mc_time_from_epoch`. Apps damit brauchen `os_min` "0.21".
 - Version 0.14.0 (für mosscode v0.35.0, Gate-ABI 0.20): Widget `MC_UI_TEXTAREA` (19), mehrzeiliges Eingabefeld bis `MC_UI_TEXTAREA_MAX_CHARS` (500) Zeichen, Puffer `MC_UI_TEXTAREA_BUF`; keine neuen Importe. Apps damit brauchen `os_min` "0.20".
 - Version 0.13.0 (für mosscode v0.34.0, Gate-ABI 0.19): NDEF-Hilfen `include/mosscode_ndef.h` + `lib/mosscode_ndef.c` (lesen und bauen: Text, Link, vCard mit `mc_ndef_vcard_get`/`mc_ndef_add_vcard`, beliebige MIME-Datensätze), ohne libc, von `build-app.sh` immer mitgebaut (ungenutzt fällt es weg: der Zähler bleibt byteidentisch). Erster SDK-Test: `tools/test.sh` (Host mit ASan/UBSan, dieselben Fälle wie `mc_ndef` im OS, plus WASM-Build). `MC_ALARM_ONCE`: ein Wecker ohne Tage klingelt ab OS 0.34 einmal.
@@ -20,12 +21,12 @@
 - `tools/build-app.sh`: baut mit clang + wasm-ld, 64 KiB Speicher, 8 KiB Stack.
 
 ## Offene Aufgaben
-- `spore new` (Vorlage), `spore run` (Simulator mit der App), `spore push` (aufs Gerät im Entwicklermodus).
-- Simulator für App-Entwickler (OS-Simulator mit geladener .wasm-Datei).
-- Weitere Importe: Netz (WLAN, Welle 2), Store.
-- Rust-Bindings.
+- `push-app.sh` direkt aufs Gerät (USB oder WLAN) statt über die Karte.
+- Weitere Importe: Netz (WLAN, Welle 2).
+- Rust-Bindings: brauchen das wasm32-Ziel für Rust (Arch: Paket `rust-wasm`), auf dem Entwicklungsrechner nicht installiert.
 
 ## Entscheidungen
+- Vorlage und Werkzeuge als Skripte im SDK (`new-app.sh`, `run-app.sh`, `push-app.sh`) statt als Befehle des `spore`-Werkzeugs im OS-Repo: Die Vorlage gehört zum SDK, und `spore` bleibt beim Paketformat.
 - Apps in eigenen Repos statt `examples/`: App-Änderungen brauchen kein SDK-Release mehr, und das SDK bleibt frei von Assets.
 - Namensschild (jetzt Repo `40c3-namebadge`): Teile und Schriften werden vorab gerastert (Teile lauflängenkodiert in 4 Stufen, Schriften als 1-Bit-Bitmaps) und als Assets mitgeliefert. Grund: kein SVG- oder TrueType-Renderer in 64 KiB, und die Daten passen nicht in den linearen Speicher. Die App setzt den Avatar in Streifen von 20 Zeilen zusammen.
 - Das `spore`-Werkzeug liegt im OS-Repo (`mosscode/tools/spore`), weil es denselben Formatcode wie das Gerät nutzt; das SDK ruft es nur auf.

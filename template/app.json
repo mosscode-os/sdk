@@ -1,0 +1,13 @@
+{
+  "id": "@ID@",
+  "name": "@NAME@",
+  "version": "0.1.0",
+  "os_min": "0.22",
+  "entry": "app.wasm",
+  "caps": [],
+  "psram_kib": 80,
+  "icon": "star",
+  "category": "Werkzeuge",
+  "description": "@NAME@ – eine neue Mosscode-App.",
+  "i18n": {"en": {"name": "@NAME@", "description": "@NAME@ – a new Mosscode app."}}
+}

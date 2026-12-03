@@ -36,3 +36,13 @@ MC_APP_MAIN
 C
 "$SDK/tools/build-app.sh" "$OUT/use.wasm" "$OUT/use.c" >/dev/null
 echo "wasm build: ok"
+
+# A new app from the template builds as it is.
+( cd "$OUT" && "$SDK/tools/new-app.sh" org.example.fresh fresh >/dev/null )
+"$SDK/tools/build-app.sh" "$OUT/fresh.wasm" "$OUT/fresh/app.c" >/dev/null
+grep -q '"id": "org.example.fresh"' "$OUT/fresh/app.json"
+if "$SDK/tools/new-app.sh" os.bad "$OUT/bad" >/dev/null 2>&1; then
+    echo "new-app.sh took an os.* id" >&2
+    exit 1
+fi
+echo "template: ok"

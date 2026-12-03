@@ -1,5 +1,5 @@
 /*
- * Mosscode SDK: API for WebAssembly apps (gate ABI 0.21). Functions marked
+ * Mosscode SDK: API for WebAssembly apps (gate ABI 0.22). Functions marked
  * with a newer ABI than 0.1 need that version as os_min in app.json.
  *
  * Apps are freestanding C compiled to wasm32 (no libc). Every function here
@@ -16,7 +16,7 @@
 #include <stdint.h>
 
 #define MC_GATE_ABI_MAJOR 0
-#define MC_GATE_ABI_MINOR 21
+#define MC_GATE_ABI_MINOR 22
 
 #define MC_IMPORT(name) __attribute__((import_module("env"), import_name(#name)))
 #define MC_APP_MAIN __attribute__((export_name("app_main"))) int32_t app_main(void)
@@ -165,7 +165,9 @@ MC_IMPORT(mc_fs_read) int32_t mc_fs_read(int32_t area, const char *name, uint32_
 MC_IMPORT(mc_fs_size) int32_t mc_fs_size(int32_t area, const char *name);
 /* File number @p index of an area, sorted by name; MC_ERR_NOT_FOUND past the end. */
 MC_IMPORT(mc_fs_list) int32_t mc_fs_list(int32_t area, uint32_t index, char *name, uint32_t name_size);
-/* Replaces a file in the own folder (all or nothing). */
+/* Replaces a file in the own folder (all or nothing). Since OS 0.37 all files
+ * of the folder together may hold "data_kib" of app.json (default 65536 =
+ * 64 MiB); past that the write fails with MC_ERR_QUOTA. */
 MC_IMPORT(mc_fs_write) mc_err_t mc_fs_write(const char *name, const void *data, uint32_t len);
 MC_IMPORT(mc_fs_remove) mc_err_t mc_fs_remove(const char *name);
 
@@ -691,6 +693,121 @@ MC_IMPORT(mc_mesh_command) mc_err_t mc_mesh_command(const uint8_t key[MC_MESH_KE
 MC_IMPORT(mc_mesh_export) mc_err_t mc_mesh_export(void);
 MC_IMPORT(mc_mesh_import) mc_err_t mc_mesh_import(mc_mesh_import_t *out);
 
+/* ---- gate ABI 0.22 --------------------------------------------------------
+ * os_min "0.22". Settings and store apps in WebAssembly: the calls need
+ * SYSTEM (time, power, radio, developer mode, language, keyboard, display) or
+ * INSTALL (store), as for the built-in apps; reading languages, layouts and
+ * the display is free.
+ */
+
+/* Plural forms: KEY.one and KEY.other in strings.txt (German and English need
+ * no more); a language pack may add KEY.zero, KEY.two, KEY.few and KEY.many
+ * where its language needs them (Polish: 2 few, 5 many). Looks up KEY.<form
+ * of n> and falls back to KEY.other; returns the length or an error. Free. */
+MC_IMPORT(mc_text_n) int32_t mc_text_n(const char *key, uint32_t n, char *buf, uint32_t size);
+
+/* Data folder: KiB used and the quota ("data_kib" in app.json). Needs SD. */
+typedef struct {
+    uint32_t used_kib;
+    uint32_t quota_kib;
+} mc_fs_usage_t;
+MC_IMPORT(mc_fs_usage) mc_err_t mc_fs_usage(mc_fs_usage_t *out);
+
+/* Sets the local time; the weekday is computed, the device keeps it in its
+ * RTC. MC_ERR_INVALID_ARG for impossible dates or years outside 2025..2099. */
+MC_IMPORT(mc_time_set) mc_err_t mc_time_set(const mc_datetime_t *dt);
+
+/* Standby after @p seconds without touch (0 = never, at most a day), standby
+ * now, switching off (MC_ERR_INVALID_STATE while USB keeps it on). */
+MC_IMPORT(mc_power_set_idle) mc_err_t mc_power_set_idle(uint32_t seconds);
+MC_IMPORT(mc_power_sleep) mc_err_t mc_power_sleep(void);
+MC_IMPORT(mc_power_off) mc_err_t mc_power_off(void);
+
+/* Radio settings: freq_khz, bw_x10, sf, cr and tx_dbm count, the rest is
+ * ignored. MC_ERR_INVALID_STATE while another app sets the radio (managed). */
+MC_IMPORT(mc_radio_set) mc_err_t mc_radio_set(const mc_radio_t *cfg);
+
+/* Developer mode (unsigned apps from the card): 1/0 or an error; switching
+ * scans the card again. */
+MC_IMPORT(mc_devmode_get) int32_t mc_devmode_get(void);
+MC_IMPORT(mc_devmode_set) mc_err_t mc_devmode_set(int32_t on);
+
+/* Store (needs INSTALL). The catalog is a signed index.json on the card. */
+#define MC_STORE_AVAILABLE 0 /* not installed */
+#define MC_STORE_INSTALLED 1 /* this version is installed */
+#define MC_STORE_UPDATE    2 /* an older version is installed */
+#define MC_STORE_NEEDS_OS  3 /* needs a newer OS */
+
+typedef struct {
+    char id[64];
+    char name[32];
+    char version[16];      /* in the catalog (installed apps: installed) */
+    char installed[16];    /* "" if not installed */
+    char category[24];
+    char description[200];
+    uint32_t caps;         /* MC_CAP_* bits of the OS */
+    uint32_t new_caps;     /* capabilities an update adds */
+    uint32_t size_kib;
+    uint8_t state;         /* MC_STORE_* */
+    bool verified;         /* installed: signed by a trusted catalog key */
+    bool is_lang;          /* a language pack */
+    char lang[8];
+    bool is_keyboard;      /* a keyboard layout */
+    char layout[16];
+    bool has_prev;         /* the version before the last update is kept */
+    char prev_version[16]; /* its version, "" if unknown */
+} mc_store_entry_t;
+
+typedef struct {
+    char name[32];
+    int64_t timestamp;     /* seconds since 1970 */
+    uint32_t count;        /* entries */
+} mc_store_info_t;
+
+/* Reads the catalog and checks its signature (MC_ERR_DENIED: unsigned, an
+ * unknown key or older than the last one). */
+MC_IMPORT(mc_store_load) mc_err_t mc_store_load(mc_store_info_t *out);
+MC_IMPORT(mc_store_entry) mc_err_t mc_store_entry(uint32_t index, mc_store_entry_t *out);
+/* Installed apps and packs, also those not in the catalog. */
+MC_IMPORT(mc_store_installed) mc_err_t mc_store_installed(uint32_t index, mc_store_entry_t *out);
+/* Install or update; MC_ERR_INVALID_STATE while the app runs. */
+MC_IMPORT(mc_store_install) mc_err_t mc_store_install(const char *id);
+MC_IMPORT(mc_store_remove) mc_err_t mc_store_remove(const char *id, int32_t keep_data);
+/* Puts the previous version back (has_prev); the current one is kept instead. */
+MC_IMPORT(mc_store_rollback) mc_err_t mc_store_rollback(const char *id);
+
+/* Languages and keyboard layouts, built-in first. Reading is free; switching
+ * needs SYSTEM (a language switch restarts the apps). */
+typedef struct {
+    char code[8];
+    char name[32]; /* in the language itself */
+} mc_lang_t;
+typedef struct {
+    char code[16];
+    char name[32];
+    bool active;   /* on the OS keyboard */
+    bool current;  /* shown now */
+} mc_kbd_t;
+MC_IMPORT(mc_lang_info) mc_err_t mc_lang_info(uint32_t index, mc_lang_t *out);
+MC_IMPORT(mc_lang_set) mc_err_t mc_lang_set(const char *code);
+MC_IMPORT(mc_kbd_info) mc_err_t mc_kbd_info(uint32_t index, mc_kbd_t *out);
+MC_IMPORT(mc_kbd_set_active) mc_err_t mc_kbd_set_active(const char *code, int32_t on);
+
+/* Display: refresh mode 0 = changed area (default), 1 = whole frame, 2 = full
+ * refreshes only. Reading is free. */
+typedef struct {
+    uint32_t mode;
+    uint32_t partial_limit;      /* a full refresh follows after this many partial ones */
+    uint32_t partial_since_full;
+    uint32_t refreshes;          /* since boot */
+    uint32_t crisp;              /* 1 = text without gray edges (a test) */
+} mc_display_t;
+MC_IMPORT(mc_display_info) mc_err_t mc_display_info(mc_display_t *out);
+MC_IMPORT(mc_display_set_mode) mc_err_t mc_display_set_mode(uint32_t mode);
+/* Crisp text: smoothed edges of text become black or white (no dot pattern
+ * in partial refreshes). Stored. */
+MC_IMPORT(mc_display_set_crisp) mc_err_t mc_display_set_crisp(int32_t on);
+
 /* The OS copies these structs byte for byte. */
 _Static_assert(sizeof(mc_sysinfo_t) == 36, "ABI: mc_sysinfo_t");
 _Static_assert(sizeof(mc_power_info_t) == 12, "ABI: mc_power_info_t");
@@ -715,6 +832,12 @@ _Static_assert(sizeof(mc_mesh_peer_t) == 12, "ABI: mc_mesh_peer_t");
 _Static_assert(sizeof(mc_mesh_remote_t) == 732, "ABI: mc_mesh_remote_t");
 _Static_assert(sizeof(mc_mesh_session_t) == 8, "ABI: mc_mesh_session_t");
 _Static_assert(sizeof(mc_mesh_import_t) == 8, "ABI: mc_mesh_import_t");
+_Static_assert(sizeof(mc_store_entry_t) == 412, "ABI: mc_store_entry_t");
+_Static_assert(sizeof(mc_store_info_t) == 48, "ABI: mc_store_info_t");
+_Static_assert(sizeof(mc_lang_t) == 40, "ABI: mc_lang_t");
+_Static_assert(sizeof(mc_kbd_t) == 50, "ABI: mc_kbd_t");
+_Static_assert(sizeof(mc_display_t) == 20, "ABI: mc_display_t");
+_Static_assert(sizeof(mc_fs_usage_t) == 8, "ABI: mc_fs_usage_t");
 
 /* ---- small helpers (no libc) --------------------------------------------- */
 void *memcpy(void *dst, const void *src, size_t n);
