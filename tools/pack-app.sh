@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds an app and packs it as <id>-<version>.spore.
 #   tools/pack-app.sh APPDIR [OUTDIR]
-# APPDIR holds app.json and the C sources (*.c); files in APPDIR/assets go
+# APPDIR holds app.json and the C sources (*.c) or a Rust crate (Cargo.toml); files in APPDIR/assets go
 # into the package too. A language or keyboard pack ("type": "lang" or
 # "keyboard") has no sources: only app.json and assets/ are packed. Needs the spore tool of the OS (built with the host
 # build of mosscode): set SPORE=/path/to/spore or put it on the PATH.
@@ -23,7 +23,11 @@ if [ -d "$app/assets" ]; then
     cp -r "$app/assets" "$stage/"
 fi
 if ! grep -Eq '"type"[[:space:]]*:[[:space:]]*"(lang|keyboard)"' "$app/app.json"; then
-    "$SDK/tools/build-app.sh" "$stage/app.wasm" "$app"/*.c
+    if [ -f "$app/Cargo.toml" ]; then
+        "$SDK/tools/build-rust-app.sh" "$app" "$stage/app.wasm"
+    else
+        "$SDK/tools/build-app.sh" "$stage/app.wasm" "$app"/*.c
+    fi
 fi
 mkdir -p "$out"
 cd "$out"

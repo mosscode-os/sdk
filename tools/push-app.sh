@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds an app and puts it unpacked on a microSD card for the developer
+# Builds an app (C sources, or a Rust crate with Cargo.toml) and puts it unpacked on a microSD card for the developer
 # mode (Settings → Apps → developer mode on the device; no signature needed).
 #   tools/push-app.sh APPDIR CARD
 # CARD is the card's mount point on this computer (e.g. /media/$USER/SD).
@@ -21,7 +21,11 @@ if [ -z "$id" ]; then
 fi
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-"$SDK/tools/build-app.sh" "$stage/app.wasm" "$app"/*.c
+if [ -f "$app/Cargo.toml" ]; then
+    "$SDK/tools/build-rust-app.sh" "$app" "$stage/app.wasm"
+else
+    "$SDK/tools/build-app.sh" "$stage/app.wasm" "$app"/*.c
+fi
 dest=$card/apps/$id
 rm -rf "$dest"
 mkdir -p "$dest"

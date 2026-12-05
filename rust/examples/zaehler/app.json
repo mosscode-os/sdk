@@ -1,0 +1,13 @@
+{
+  "id": "org.mosscode.zaehler-rs",
+  "name": "Zähler (Rust)",
+  "version": "1.0.0",
+  "os_min": "0.22",
+  "entry": "app.wasm",
+  "caps": ["NOTIFY"],
+  "psram_kib": 96,
+  "icon": "list",
+  "category": "Werkzeuge",
+  "description": "Der Zähler, in Rust geschrieben: zwei Tasten, merkt sich den Stand, meldet jeden Zehner.",
+  "i18n": {"en": {"name": "Counter (Rust)", "description": "The counter, written in Rust: two buttons, remembers the count, notifies at every ten."}}
+}

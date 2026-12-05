@@ -46,3 +46,40 @@ if "$SDK/tools/new-app.sh" os.bad "$OUT/bad" >/dev/null 2>&1; then
     exit 1
 fi
 echo "template: ok"
+
+# Rust: the raw imports match the header, and the example builds without
+# a start function, exporting only app_main and the memory.
+python3 "$SDK/rust/gen_sys.py" --check
+if rustc --print target-list 2>/dev/null | grep -qx wasm32v1-none && [ -d "$(rustc --print sysroot)/lib/rustlib/wasm32v1-none" ]; then
+    cp -r "$SDK/rust/examples/zaehler" "$OUT/zaehler"
+    sed -i "s|path = \"../../mosscode\"|path = \"$SDK/rust/mosscode\"|" "$OUT/zaehler/Cargo.toml"
+    "$SDK/tools/build-rust-app.sh" "$OUT/zaehler" "$OUT/zaehler.wasm" >/dev/null
+    python3 - "$OUT/zaehler.wasm" <<'PY'
+import sys
+d = open(sys.argv[1], "rb").read()
+def leb(b, i):
+    r = s = 0
+    while True:
+        x = b[i]; i += 1; r |= (x & 0x7F) << s; s += 7
+        if x < 0x80:
+            return r, i
+i, exports, start = 8, [], False
+while i < len(d):
+    sid = d[i]; i += 1
+    size, i = leb(d, i)
+    body = d[i:i + size]
+    if sid == 8:
+        start = True
+    if sid == 7:
+        n, j = leb(body, 0)
+        for _ in range(n):
+            l, j = leb(body, j); exports.append(body[j:j + l].decode()); j += l + 1; _, j = leb(body, j)
+    i += size
+assert not start, "start function"
+assert sorted(exports) == ["app_main", "memory"], exports
+assert len(d) < 65536, len(d)
+PY
+    echo "rust: ok"
+else
+    echo "rust: skipped (no wasm32v1-none target)"
+fi

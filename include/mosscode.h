@@ -1,5 +1,5 @@
 /*
- * Mosscode SDK: API for WebAssembly apps (gate ABI 0.22). Functions marked
+ * Mosscode SDK: API for WebAssembly apps (gate ABI 0.23). Functions marked
  * with a newer ABI than 0.1 need that version as os_min in app.json.
  *
  * Apps are freestanding C compiled to wasm32 (no libc). Every function here
@@ -16,7 +16,7 @@
 #include <stdint.h>
 
 #define MC_GATE_ABI_MAJOR 0
-#define MC_GATE_ABI_MINOR 22
+#define MC_GATE_ABI_MINOR 23
 
 #define MC_IMPORT(name) __attribute__((import_module("env"), import_name(#name)))
 #define MC_APP_MAIN __attribute__((export_name("app_main"))) int32_t app_main(void)
@@ -808,6 +808,72 @@ MC_IMPORT(mc_display_set_mode) mc_err_t mc_display_set_mode(uint32_t mode);
  * in partial refreshes). Stored. */
 MC_IMPORT(mc_display_set_crisp) mc_err_t mc_display_set_crisp(int32_t on);
 
+/* ---- gate ABI 0.23: network, OS updates ------------------------------------
+ * os_min "0.23". Downloads need NET; reading the network state is free;
+ * switching WLAN, choosing the network and OS updates need SYSTEM; loading
+ * the store catalog needs INSTALL.
+ */
+#define MC_NET_OFF        0
+#define MC_NET_IDLE       1 /* on, no network or not in range */
+#define MC_NET_CONNECTING 2
+#define MC_NET_CONNECTED  3
+#define MC_NET_FAILED     4 /* wrong password or not reachable */
+
+typedef struct {
+    uint8_t state;       /* MC_NET_* */
+    uint8_t enabled;     /* WLAN switched on */
+    int8_t rssi;         /* dBm while connected */
+    uint8_t time_synced; /* the clock came from NTP */
+    char ssid[33];       /* stored network, "" = none */
+    char ip[16];
+    uint8_t reserved[3];
+} mc_net_t;
+
+typedef struct {
+    char ssid[33];
+    int8_t rssi;
+    uint8_t secure;
+    uint8_t reserved;
+} mc_net_ap_t;
+
+MC_IMPORT(mc_net_info) mc_err_t mc_net_info(mc_net_t *out);
+MC_IMPORT(mc_net_set_enabled) mc_err_t mc_net_set_enabled(int32_t on);
+/* Up to @p max (1..32) networks, strongest first: the count or an error. */
+MC_IMPORT(mc_net_scan) int32_t mc_net_scan(mc_net_ap_t *out, uint32_t max);
+/* Stores the network and joins it; watch mc_net_info for the result.
+ * The password has 8..63 characters, "" for open networks. */
+MC_IMPORT(mc_net_connect) mc_err_t mc_net_connect(const char *ssid, const char *password);
+MC_IMPORT(mc_net_forget) mc_err_t mc_net_forget(void);
+/* GET https:// or http:// into @p buf: the length or an error
+ * (MC_ERR_INVALID_STATE offline, MC_ERR_FULL too large, MC_ERR_NOT_FOUND
+ * for 404). Blocks until done. Needs NET. */
+MC_IMPORT(mc_net_get) int32_t mc_net_get(const char *url, void *buf, uint32_t size);
+
+#define MC_OTA_IDLE        0
+#define MC_OTA_CHECKING    1
+#define MC_OTA_UP_TO_DATE  2
+#define MC_OTA_AVAILABLE   3
+#define MC_OTA_DOWNLOADING 4
+#define MC_OTA_READY       5 /* starts with the restart */
+#define MC_OTA_FAILED      6
+
+typedef struct {
+    uint8_t state;       /* MC_OTA_* */
+    uint8_t reserved[3];
+    char current[16];
+    char available[16];
+    uint32_t size;       /* bytes of the new image */
+    uint32_t done;
+    int32_t error;       /* of the last check or install */
+} mc_ota_t;
+
+MC_IMPORT(mc_ota_info) mc_err_t mc_ota_info(mc_ota_t *out);
+MC_IMPORT(mc_ota_check) mc_err_t mc_ota_check(void);     /* blocks */
+MC_IMPORT(mc_ota_install) mc_err_t mc_ota_install(void); /* blocks for minutes */
+MC_IMPORT(mc_ota_restart) mc_err_t mc_ota_restart(void);
+/* Loads the store catalog from the network onto the card (INSTALL). */
+MC_IMPORT(mc_store_refresh) mc_err_t mc_store_refresh(void);
+
 /* The OS copies these structs byte for byte. */
 _Static_assert(sizeof(mc_sysinfo_t) == 36, "ABI: mc_sysinfo_t");
 _Static_assert(sizeof(mc_power_info_t) == 12, "ABI: mc_power_info_t");
@@ -838,6 +904,9 @@ _Static_assert(sizeof(mc_lang_t) == 40, "ABI: mc_lang_t");
 _Static_assert(sizeof(mc_kbd_t) == 50, "ABI: mc_kbd_t");
 _Static_assert(sizeof(mc_display_t) == 20, "ABI: mc_display_t");
 _Static_assert(sizeof(mc_fs_usage_t) == 8, "ABI: mc_fs_usage_t");
+_Static_assert(sizeof(mc_net_t) == 56, "ABI: mc_net_t");
+_Static_assert(sizeof(mc_net_ap_t) == 36, "ABI: mc_net_ap_t");
+_Static_assert(sizeof(mc_ota_t) == 48, "ABI: mc_ota_t");
 
 /* ---- small helpers (no libc) --------------------------------------------- */
 void *memcpy(void *dst, const void *src, size_t n);

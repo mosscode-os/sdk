@@ -1,0 +1,15 @@
+[package]
+name = "mosscode"
+version = "0.17.0"
+edition = "2021"
+license = "MIT"
+description = "Mosscode SDK for Rust: WebAssembly apps for the Mosscode OS (no_std, no allocator)"
+repository = "https://github.com/mosscode-os/sdk"
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = ["panic-handler"]
+# A panic ends the app with a trap (the OS books it as a crash).
+panic-handler = []

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds an app and starts it in the Mosscode simulator, unpacked on a
+# Builds an app (C sources, or a Rust crate with Cargo.toml) and starts it in the Mosscode simulator, unpacked on a
 # simulated microSD card in developer mode (no signature needed).
 #   tools/run-app.sh APPDIR [SIMULATOR OPTIONS...]
 # e.g. tools/run-app.sh hello --lang en, or --headless --screenshot out.bmp.
@@ -29,5 +29,9 @@ cp "$app/app.json" "$dest/"
 if [ -d "$app/assets" ]; then
     cp -r "$app/assets" "$dest/"
 fi
-"$SDK/tools/build-app.sh" "$dest/app.wasm" "$app"/*.c
+if [ -f "$app/Cargo.toml" ]; then
+    "$SDK/tools/build-rust-app.sh" "$app" "$dest/app.wasm"
+else
+    "$SDK/tools/build-app.sh" "$dest/app.wasm" "$app"/*.c
+fi
 exec "$SIM" --sd "$sd" --devmode --open "$id" "$@"

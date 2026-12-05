@@ -1,0 +1,14 @@
+[de]
+title=Zähler (Rust)
+sub=In Rust geschrieben, läuft als WebAssembly in der Sandbox.
+reset=Zurücksetzen
+taps.one={1} Tipp
+taps.other={1} Tipps
+reached={1} erreicht
+[en]
+title=Counter (Rust)
+sub=Written in Rust, runs as WebAssembly in the sandbox.
+reset=Reset
+taps.one={1} tap
+taps.other={1} taps
+reached={1} reached

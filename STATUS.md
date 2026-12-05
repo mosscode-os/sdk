@@ -1,6 +1,7 @@
 # STATUS – Mosscode SDK
 
 ## Aktueller Stand
+- Version 0.17.0 (für mosscode 0.38.0, Gate-ABI 0.23): Header mit Netz (`mc_net_*`, Recht `NET` für `mc_net_get`), OS-Updates (`mc_ota_*`) und `mc_store_refresh`. Rust: Crate `rust/mosscode` (rohe Importe aus `rust/gen_sys.py`, sichere Schicht, `app!`-Makro), Beispiel `rust/examples/zaehler`, `tools/build-rust-app.sh` (Ziel `wasm32v1-none`); `run-app.sh`, `push-app.sh`, `pack-app.sh` erkennen Rust-Crates; `tools/test.sh` prüft die Importe und baut das Beispiel (nur `app_main` und `memory` exportiert, keine Startfunktion).
 - Version 0.16.0 (für mosscode 0.37.0, Gate-ABI 0.22): Header mit `mc_text_n` (Mehrzahl), `mc_fs_usage` und Feld `data_kib` (Datenquote), `mc_time_set`, Energie (`mc_power_set_idle/_sleep/_off`), `mc_radio_set`, Entwicklermodus, Store (`mc_store_*`, `mc_store_entry_t` mit `prev_version`), Sprachen und Tastaturen (`mc_lang_info/_set`, `mc_kbd_info/_set_active`), Anzeige (`mc_display_info/_set_mode/_set_crisp`); Größen per `_Static_assert`. Werkzeuge: `tools/new-app.sh` (Vorlage in `template/`), `tools/run-app.sh` (Simulator mit der App, Entwicklermodus, braucht `mc_sim --devmode --open`), `tools/push-app.sh` (entpackt auf eine eingehängte Karte); `tools/test.sh` baut eine App aus der Vorlage.
 - Version 0.15.0 (für mosscode v0.36.0, Gate-ABI 0.21): Bilder (`MC_UI_IMAGE` mit `asset:`/`file:`, Import `mc_ui_set_image`, `MC_IMAGE_MAX_W/H`) und das Werkzeug `tools/mci.py` (PNG/PGM → `.mci`, ohne Zusatzpakete), Tab-Leiste `MC_UI_TABS` (20), 31 Mesh-Importe aus Gate 0.9–0.11 und 0.21 (Nachrichtendetails, Kontakte, Kanal-Einstellungen mit Bereich, Einstellungen, Ping/Trace, Anmelden, Abfragen mit Nachbarn und Zugriffsliste, Konsole, Export/Import) mit Strukturen und `_Static_assert`, `mc_time_from_epoch`. Apps damit brauchen `os_min` "0.21".
 - Version 0.14.0 (für mosscode v0.35.0, Gate-ABI 0.20): Widget `MC_UI_TEXTAREA` (19), mehrzeiliges Eingabefeld bis `MC_UI_TEXTAREA_MAX_CHARS` (500) Zeichen, Puffer `MC_UI_TEXTAREA_BUF`; keine neuen Importe. Apps damit brauchen `os_min` "0.20".
@@ -22,10 +23,10 @@
 
 ## Offene Aufgaben
 - `push-app.sh` direkt aufs Gerät (USB oder WLAN) statt über die Karte.
-- Weitere Importe: Netz (WLAN, Welle 2).
-- Rust-Bindings: brauchen das wasm32-Ziel für Rust (Arch: Paket `rust-wasm`), auf dem Entwicklungsrechner nicht installiert.
+- Rust: sichere Hüllen für weitere Bereiche (Dateien, Mesh, NFC, Canvas); bisher nur über `mosscode::sys`.
 
 ## Entscheidungen
+- Rust-Apps für das Ziel `wasm32v1-none` (03.12.2026): `wasm32-unknown-unknown` erzeugt seit Rust 1.82 Referenztypen und weitere Erweiterungen, die der WAMR-Interpreter des OS nicht eingeschaltet hat. Die rohen Importe entstehen aus `mosscode.h`, damit C und Rust nicht auseinanderlaufen.
 - Vorlage und Werkzeuge als Skripte im SDK (`new-app.sh`, `run-app.sh`, `push-app.sh`) statt als Befehle des `spore`-Werkzeugs im OS-Repo: Die Vorlage gehört zum SDK, und `spore` bleibt beim Paketformat.
 - Apps in eigenen Repos statt `examples/`: App-Änderungen brauchen kein SDK-Release mehr, und das SDK bleibt frei von Assets.
 - Namensschild (jetzt Repo `40c3-namebadge`): Teile und Schriften werden vorab gerastert (Teile lauflängenkodiert in 4 Stufen, Schriften als 1-Bit-Bitmaps) und als Assets mitgeliefert. Grund: kein SVG- oder TrueType-Renderer in 64 KiB, und die Daten passen nicht in den linearen Speicher. Die App setzt den Avatar in Streifen von 20 Zeilen zusammen.
